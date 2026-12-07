@@ -371,6 +371,60 @@ workflows:
     name: Android Candidate Build
     publishing: {}
 
+  ios-review-upload:
+    <<: *ios_release
+    name: iOS and Apple Watch App Store upload
+    instance_type: mac_mini_m2
+    environment:
+      flutter: 3.47.6
+      xcode: latest
+      vars:
+        WATCH_BETA: "1"
+      ios_signing:
+        provisioning_profiles:
+          - paskluis_app_store_shared_import_2026
+          - paskluis_share_extension_app_store_2026
+        certificates:
+          - paskluis_distribution
+    scripts:
+      - name: Configure the Apple Watch target and install dependencies
+        script: |
+          set -euo pipefail
+          flutter pub get
+          ruby tooling/configure_watch_ios.rb
+          flutter build ios --config-only --no-codesign --dart-define=WATCH_BETA=true
+          cd ios && pod install
+      - name: Analyze and test the release sources
+        script: |
+          set -euo pipefail
+          flutter analyze --no-fatal-infos
+          flutter test --dart-define=WATCH_BETA=true
+      - name: Apply the phone, sharing and Watch profiles
+        script: |
+          set -euo pipefail
+          python3 -m pip install --quiet 'cryptography>=46,<47'
+          python3 tooling/provision_watch_ios.py
+          xcode-project use-profiles
+      - name: Archive and check the App Store bundle
+        script: |
+          set -euo pipefail
+          LATEST_BUILD_NUMBER=$(app-store-connect get-latest-build-number 6764876159 --all-versions)
+          if ! [[ "$LATEST_BUILD_NUMBER" =~ ^[0-9]+$ ]] || (( LATEST_BUILD_NUMBER < 155 )); then
+            echo "Cannot establish the latest Apple build number."
+            exit 1
+          fi
+          IOS_BUILD_NUMBER=$((LATEST_BUILD_NUMBER + 1))
+          echo "$IOS_BUILD_NUMBER" > "$CM_BUILD_DIR/ios_build_number.txt"
+          flutter build ipa --release --dart-define=WATCH_BETA=true --build-number="$IOS_BUILD_NUMBER" --export-options-plist="$HOME/export_options.plist"
+          bundle_files=$(unzip -Z1 build/ios/ipa/*.ipa)
+          grep -Eq '^Payload/[^/]+\.app/Watch/PasKluisWatch\.app/Info\.plist$' <<< "$bundle_files"
+          grep -Eq '^Payload/[^/]+\.app/PlugIns/PasKluisShare\.appex/Info\.plist$' <<< "$bundle_files"
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
+
   store-promote-194:
     name: Promote tested 1.9.4 builds to production
     instance_type: mac_mini_m2
