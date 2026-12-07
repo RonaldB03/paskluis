@@ -1,8 +1,8 @@
-name: Prepare PasKluis 1.9.5 for store review
+name: Validate the PasKluis iPhone startup fix
 
 on:
   push:
-    branches: [codex/paskluis-195-review]
+    branches: [codex/paskluis-ios-156-fix]
     paths: [.github/workflows/paskluis-195-review-builds.yml]
   workflow_dispatch:
 
@@ -11,24 +11,19 @@ permissions:
 
 jobs:
   start:
-    if: github.ref_name == 'codex/paskluis-195-review'
+    if: github.ref_name == 'codex/paskluis-ios-156-fix'
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        workflow: [ios-review-upload, android-candidate]
     steps:
       - name: Start the Codemagic build
         env:
           CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
           BUILD_BRANCH: ${{ github.ref_name }}
-          BUILD_WORKFLOW: ${{ matrix.workflow }}
         shell: bash
         run: |
           set -euo pipefail
           app_id=69f36f732d8b59f24897933a
           payload=$(jq -n --arg app "$app_id" --arg branch "$BUILD_BRANCH" \
-            --arg workflow "$BUILD_WORKFLOW" '{appId:$app,branch:$branch,workflowId:$workflow}')
+            '{appId:$app,branch:$branch,workflowId:"ios-review-candidate"}')
           response=$(curl --fail-with-body --silent --show-error --max-time 45 \
             -H 'Content-Type: application/json' -H "x-auth-token: $CODEMAGIC_API_TOKEN" \
             --data "$payload" https://api.codemagic.io/builds)

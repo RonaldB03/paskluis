@@ -371,7 +371,7 @@ workflows:
     name: Android Candidate Build
     publishing: {}
 
-  ios-review-upload:
+  ios-review-upload: &ios_review_upload
     <<: *ios_release
     name: iOS and Apple Watch App Store upload
     instance_type: mac_mini_m2
@@ -419,11 +419,31 @@ workflows:
           bundle_files=$(unzip -Z1 build/ios/ipa/*.ipa)
           grep -Eq '^Payload/[^/]+\.app/Watch/PasKluisWatch\.app/Info\.plist$' <<< "$bundle_files"
           grep -Eq '^Payload/[^/]+\.app/PlugIns/PasKluisShare\.appex/Info\.plist$' <<< "$bundle_files"
+          python3 - build/ios/ipa/*.ipa <<'PY'
+          import plistlib
+          import re
+          import sys
+          import zipfile
+
+          with zipfile.ZipFile(sys.argv[1]) as ipa:
+              plist_path, = (name for name in ipa.namelist()
+                             if re.fullmatch(r"Payload/[^/]+\.app/Info\.plist", name))
+              phone = plistlib.loads(ipa.read(plist_path))
+              scene, = phone["UIApplicationSceneManifest"]["UISceneConfigurations"]["UIWindowSceneSessionRoleApplication"]
+              if scene["UISceneDelegateClassName"] != "Runner.SceneDelegate" or scene["UISceneStoryboardFile"] != "Main":
+                  raise SystemExit("The iPhone archive does not use PasKluis's Flutter scene.")
+              print("Verified the Runner.SceneDelegate and Main storyboard in the iPhone archive.")
+          PY
     publishing:
       app_store_connect:
         auth: integration
         submit_to_testflight: false
         submit_to_app_store: false
+
+  ios-review-candidate:
+    <<: *ios_review_upload
+    name: iOS and Apple Watch validation build
+    publishing: {}
 
   store-promote-194:
     name: Promote tested 1.9.4 builds to production
