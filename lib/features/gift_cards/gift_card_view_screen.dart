@@ -1,4 +1,5 @@
 import '../../shared/widgets/shared_card_save.dart';
+import '../../shared/widgets/store_review_observer.dart';
 import 'package:paskluis_v1/shared/widgets/secure_card_image.dart';
 import '../../shared/utils/money_input.dart';
 import '../../data/services/locale_service.dart';
@@ -52,6 +53,12 @@ class _GiftCardViewScreenState extends State<GiftCardViewScreen>
   late int currentIndex;
 
   late final CardScreenSession _screenSession;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (items.isNotEmpty) StoreReviewObserver.trackCard(context);
+  }
   late bool showPin;
 
   @override
@@ -931,9 +938,14 @@ class _GiftCardViewScreenState extends State<GiftCardViewScreen>
                               : L10n.current.sharedWithYouViewOnly,
                         ),
                       ],
-                      const SizedBox(height: 16),
-
-                      _DetailRow(label: L10n.current.barcode, value: code, showCopy: true),
+                      if (code.isNotEmpty && code != cardNumber) ...[
+                        const SizedBox(height: 16),
+                        _DetailRow(
+                          label: L10n.current.barcode,
+                          value: code,
+                          showCopy: true,
+                        ),
+                      ],
 
                       if (cardNumber.isNotEmpty) ...[
                         const SizedBox(height: 16),
@@ -1185,70 +1197,73 @@ class _GiftCardViewScreenState extends State<GiftCardViewScreen>
         elevation: 0,
         leading: const BackButton(color: Color(0xFF111122)),
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: PageView.builder(
-              controller: pageController,
-              itemCount: items.length,
-              onPageChanged: (index) {
-                HapticFeedback.selectionClick();
-                setState(() {
-                  currentIndex = index;
-                  showPin = false;
-                });
-                markCurrentGiftCardAsUsed();
-              },
-              itemBuilder: (context, index) {
-                final item = items[index];
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: PageView.builder(
+                controller: pageController,
+                itemCount: items.length,
+                onPageChanged: (index) {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    currentIndex = index;
+                    showPin = false;
+                  });
+                  markCurrentGiftCardAsUsed();
+                },
+                itemBuilder: (context, index) {
+                  final item = items[index];
 
-                return AnimatedBuilder(
-                  animation: pageController,
-                  builder: (context, child) {
-                    double page = currentIndex.toDouble();
+                  return AnimatedBuilder(
+                    animation: pageController,
+                    builder: (context, child) {
+                      double page = currentIndex.toDouble();
 
-                    if (pageController.hasClients &&
-                        pageController.position.haveDimensions) {
-                      page = pageController.page ?? currentIndex.toDouble();
-                    }
+                      if (pageController.hasClients &&
+                          pageController.position.haveDimensions) {
+                        page = pageController.page ?? currentIndex.toDouble();
+                      }
 
-                    final distance = (page - index).abs();
-                    final scale = (1 - distance * 0.08).clamp(0.90, 1.0);
-                    final opacity = (1 - distance * 0.32).clamp(0.55, 1.0);
-                    final yOffset = distance * 28;
+                      final distance = (page - index).abs();
+                      final scale = (1 - distance * 0.08).clamp(0.90, 1.0);
+                      final opacity = (1 - distance * 0.32).clamp(0.55, 1.0);
+                      final yOffset = distance * 28;
 
-                    return Opacity(
-                      opacity: opacity,
-                      child: Transform.translate(
-                        offset: Offset(0, yOffset),
-                        child: Transform.scale(scale: scale, child: child),
-                      ),
-                    );
-                  },
-                  child: GiftBarcodeCard(
-                    item: item,
-                    barcode: getBarcodeType(item),
-                    onDetails: openDetails,
-                    onUsed: openUsedOptions,
-                  ),
-                );
-              },
+                      return Opacity(
+                        opacity: opacity,
+                        child: Transform.translate(
+                          offset: Offset(0, yOffset),
+                          child: Transform.scale(scale: scale, child: child),
+                        ),
+                      );
+                    },
+                    child: GiftBarcodeCard(
+                      item: item,
+                      barcode: getBarcodeType(item),
+                      onDetails: openDetails,
+                      onUsed: openUsedOptions,
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          if (items.length > 1)
-            _Dots(count: items.length, activeIndex: currentIndex),
-          const SizedBox(height: 20),
-           Text(
-            L10n.current.holdYourScreenUpToTheScanner,
-            style: TextStyle(
-              color: Colors.black45,
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
+            const SizedBox(height: 8),
+            if (items.length > 1)
+              _Dots(count: items.length, activeIndex: currentIndex),
+            const SizedBox(height: 20),
+             Text(
+              L10n.current.holdYourScreenUpToTheScanner,
+              style: TextStyle(
+                color: Colors.black45,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-          ),
-          const SizedBox(height: 26),
-        ],
+            const SizedBox(height: 26),
+          ],
+        ),
       ),
     );
   }

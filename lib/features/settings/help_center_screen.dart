@@ -2,7 +2,9 @@ import 'package:paskluis_v1/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/services/help_service.dart';
+import '../cards/card_form_flow.dart';
 import '../support/support_screen.dart';
+import '../tutorial/tutorial_screen.dart';
 
 class HelpCenterScreen extends StatefulWidget {
   const HelpCenterScreen({super.key});
@@ -24,6 +26,18 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
       _faqLocale = locale;
       _faqs = HelpService.loadFaqs();
     }
+  }
+
+  Future<void> _openTutorial() async {
+    final addCard = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => TutorialScreen(
+          onExit: (addCard) => Navigator.pop(context, addCard),
+        ),
+      ),
+    );
+    if (mounted && addCard == true) await openLoyaltyCardAddFlow(context);
   }
 
   @override
@@ -74,6 +88,21 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                           color: Color(0xFFF4EBFF), fontSize: 15, height: 1.4),
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Card(
+                elevation: 0,
+                margin: EdgeInsets.zero,
+                color: Colors.white,
+                child: ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  leading: const Icon(Icons.play_circle_outline_rounded),
+                  title: Text(L10n.current.tutorialTitle),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: _openTutorial,
                 ),
               ),
               const SizedBox(height: 16),

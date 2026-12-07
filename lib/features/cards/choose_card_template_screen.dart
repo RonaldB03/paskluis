@@ -321,44 +321,97 @@ class _ChooseCardTemplateScreenState extends State<ChooseCardTemplateScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-        children: [
-          if (widget.type == 'Pasje') ...[
-            if (pendingScan != null)
-              Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFE7ED),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0x33D51B46)),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+          children: [
+            if (widget.type == 'Pasje') ...[
+              if (pendingScan != null)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFE7ED),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0x33D51B46)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.check_circle_rounded,
+                          color: Color(0xFFD51B46)),
+                      const SizedBox(width: 10),
+                       Expanded(
+                        child: Text(
+                          L10n.current.codeDetectedChooseTheStoreBelow,
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: L10n.current.cancel,
+                        onPressed: () => setState(() {
+                          pendingScan = null;
+                          pendingSuggestedName = null;
+                        }),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                )
+              else ...[
+                 Text(
+                  L10n.current.quickAdd,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF303036),
+                  ),
                 ),
-                child: Row(
+                const SizedBox(height: 9),
+                Row(
                   children: [
-                    const Icon(Icons.check_circle_rounded,
-                        color: Color(0xFFD51B46)),
-                    const SizedBox(width: 10),
-                     Expanded(
-                      child: Text(
-                        L10n.current.codeDetectedChooseTheStoreBelow,
-                        style: TextStyle(fontWeight: FontWeight.w800),
+                    Expanded(
+                      child: _QuickImportTile(
+                        icon: Icons.qr_code_scanner_rounded,
+                        title: L10n.current.scanCard,
+                        onTap: scanQuickCard,
                       ),
                     ),
-                    IconButton(
-                      tooltip: L10n.current.cancel,
-                      onPressed: () => setState(() {
-                        pendingScan = null;
-                        pendingSuggestedName = null;
-                      }),
-                      icon: const Icon(Icons.close_rounded),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _QuickImportTile(
+                        icon: Icons.photo_library_rounded,
+                        title: L10n.current.importPhoto,
+                        onTap: importCardImage,
+                      ),
                     ),
                   ],
                 ),
-              )
-            else ...[
+                const SizedBox(height: 16),
+              ],
+            ],
+            TextField(
+              onChanged: (value) => setState(() => searchQuery = value),
+              style: const TextStyle(fontSize: 15),
+              decoration: InputDecoration(
+                hintText: L10n.current.searchStores,
+                hintStyle: const TextStyle(fontSize: 15),
+                prefixIcon: const Icon(Icons.search, size: 21),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            if (query.isEmpty && popularBrands.isNotEmpty) ...[
                Text(
-                L10n.current.quickAdd,
+                L10n.current.popularCards,
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w900,
@@ -366,58 +419,30 @@ class _ChooseCardTemplateScreenState extends State<ChooseCardTemplateScreen> {
                 ),
               ),
               const SizedBox(height: 9),
-              Row(
-                children: [
-                  Expanded(
-                    child: _QuickImportTile(
-                      icon: Icons.qr_code_scanner_rounded,
-                      title: L10n.current.scanCard,
-                      onTap: scanQuickCard,
-                    ),
+              ...popularBrands.map((brand) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: BrandListTile(
+                    brand: brand,
+                    onTap: () => scanForBrand(brand),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _QuickImportTile(
-                      icon: Icons.photo_library_rounded,
-                      title: L10n.current.importPhoto,
-                      onTap: importCardImage,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
+                );
+              }),
+              const SizedBox(height: 14),
             ],
-          ],
-          TextField(
-            onChanged: (value) => setState(() => searchQuery = value),
-            style: const TextStyle(fontSize: 15),
-            decoration: InputDecoration(
-              hintText: L10n.current.searchStores,
-              hintStyle: const TextStyle(fontSize: 15),
-              prefixIcon: const Icon(Icons.search, size: 21),
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(vertical: 13),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(20),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
 
-          const SizedBox(height: 16),
-
-          if (query.isEmpty && popularBrands.isNotEmpty) ...[
-             Text(
-              L10n.current.popularCards,
-              style: TextStyle(
+            Text(
+              query.isEmpty ? L10n.current.allStores : L10n.current.searchResults,
+              style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
                 color: Color(0xFF303036),
               ),
             ),
+
             const SizedBox(height: 9),
-            ...popularBrands.map((brand) {
+
+            ...listedBrands.map((brand) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: BrandListTile(
@@ -426,55 +451,33 @@ class _ChooseCardTemplateScreenState extends State<ChooseCardTemplateScreen> {
                 ),
               );
             }),
-            const SizedBox(height: 14),
-          ],
 
-          Text(
-            query.isEmpty ? L10n.current.allStores : L10n.current.searchResults,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-              color: Color(0xFF303036),
-            ),
-          ),
-
-          const SizedBox(height: 9),
-
-          ...listedBrands.map((brand) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: BrandListTile(
-                brand: brand,
-                onTap: () => scanForBrand(brand),
-              ),
-            );
-          }),
-
-          if (listedBrands.isEmpty)
-             Padding(
-              padding: EdgeInsets.symmetric(vertical: 22),
-              child: Center(
-                child: Text(
-                  L10n.current.noStoresFound312,
-                  style: TextStyle(color: Colors.black54),
+            if (listedBrands.isEmpty)
+               Padding(
+                padding: EdgeInsets.symmetric(vertical: 22),
+                child: Center(
+                  child: Text(
+                    L10n.current.noStoresFound312,
+                    style: TextStyle(color: Colors.black54),
+                  ),
                 ),
               ),
-            ),
 
-          const SizedBox(height: 6),
+            const SizedBox(height: 6),
 
-          _CustomCardTile(
-            title: pendingScan == null
-                ? L10n.current.customCard
-                : L10n.current.addAnotherStoreManually,
-            onTap: () => openManualForm(
-              scan: pendingScan,
-              suggestedName: pendingScan == null
-                  ? null
-                  : _usableSuggestedName(pendingSuggestedName),
+            _CustomCardTile(
+              title: pendingScan == null
+                  ? L10n.current.customCard
+                  : L10n.current.addAnotherStoreManually,
+              onTap: () => openManualForm(
+                scan: pendingScan,
+                suggestedName: pendingScan == null
+                    ? null
+                    : _usableSuggestedName(pendingSuggestedName),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../shared/utils/qr_set_codes.dart';
 import 'qr_scanner_screen.dart';
 
 class EditQrSetScreen extends StatefulWidget {
@@ -28,10 +29,7 @@ class _EditQrSetScreenState extends State<EditQrSetScreen> {
     nameController.text = widget.item['name']?.toString() ?? L10n.current.qrCodes478;
     noteController.text = widget.item['note']?.toString() ?? '';
 
-    codes = (widget.item['codes']?.toString() ?? '')
-        .split('|||')
-        .where((code) => code.trim().isNotEmpty)
-        .toList();
+    codes = decodeQrSetCodes(widget.item['codes']?.toString() ?? '');
 
     final rawUsed = widget.item['used']?.toString() ?? '';
 
@@ -156,7 +154,7 @@ class _EditQrSetScreenState extends State<EditQrSetScreen> {
     updated['type'] = 'QR-set';
     updated['name'] = name;
     updated['note'] = noteController.text.trim();
-    updated['codes'] = codes.join('|||');
+    updated['codes'] = encodeQrSetCodes(codes);
     updated['used'] = used.map((value) => value ? 'true' : 'false').join('|||');
     updated['updatedAt'] = DateTime.now().toIso8601String();
 
@@ -192,93 +190,96 @@ class _EditQrSetScreenState extends State<EditQrSetScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 10, 18, 30),
-        children: [
-          _SectionCard(
-            title: L10n.current.setDetails,
-            subtitle: L10n.current.ofQrCodesUsed((usedCount).toString(), (codes.length).toString()),
-            children: [
-              _InputField(
-                controller: nameController,
-                label: L10n.current.qrSetName,
-                icon: Icons.confirmation_number_rounded,
-              ),
-              const SizedBox(height: 14),
-              _InputField(
-                controller: noteController,
-                label: L10n.current.note,
-                icon: Icons.notes_rounded,
-                maxLines: 3,
-                keyboardType: TextInputType.multiline,
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _SectionCard(
-            title: L10n.current.qrCodes478,
-            subtitle: L10n.current.manageTheTicketsInThisSet,
-            children: [
-              ...List.generate(codes.length, (index) {
-                return Padding(
-                  padding: EdgeInsets.only(
-                    bottom: index == codes.length - 1 ? 0 : 12,
-                  ),
-                  child: _QrSetItemTile(
-                    index: index,
-                    code: codes[index],
-                    isUsed: used[index],
-                    onToggleUsed: () => toggleUsed(index),
-                    onReplace: () => replaceQrCode(index),
-                    onRemove: () => removeQrCode(index),
-                  ),
-                );
-              }),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: OutlinedButton.icon(
-                  onPressed: addQrCode,
-                  icon: const Icon(Icons.qr_code_scanner_rounded),
-                  label:  Text(L10n.current.addQrCode),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFFD51B46),
-                    side: const BorderSide(
-                      color: Color(0xFFD51B46),
-                      width: 1.2,
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 30),
+          children: [
+            _SectionCard(
+              title: L10n.current.setDetails,
+              subtitle: L10n.current.ofQrCodesUsed((usedCount).toString(), (codes.length).toString()),
+              children: [
+                _InputField(
+                  controller: nameController,
+                  label: L10n.current.qrSetName,
+                  icon: Icons.confirmation_number_rounded,
+                ),
+                const SizedBox(height: 14),
+                _InputField(
+                  controller: noteController,
+                  label: L10n.current.note,
+                  icon: Icons.notes_rounded,
+                  maxLines: 3,
+                  keyboardType: TextInputType.multiline,
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _SectionCard(
+              title: L10n.current.qrCodes478,
+              subtitle: L10n.current.manageTheTicketsInThisSet,
+              children: [
+                ...List.generate(codes.length, (index) {
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      bottom: index == codes.length - 1 ? 0 : 12,
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(26),
+                    child: _QrSetItemTile(
+                      index: index,
+                      code: codes[index],
+                      isUsed: used[index],
+                      onToggleUsed: () => toggleUsed(index),
+                      onReplace: () => replaceQrCode(index),
+                      onRemove: () => removeQrCode(index),
                     ),
-                    textStyle: const TextStyle(fontWeight: FontWeight.w900),
+                  );
+                }),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: OutlinedButton.icon(
+                    onPressed: addQrCode,
+                    icon: const Icon(Icons.qr_code_scanner_rounded),
+                    label:  Text(L10n.current.addQrCode),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFD51B46),
+                      side: const BorderSide(
+                        color: Color(0xFFD51B46),
+                        width: 1.2,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(26),
+                      ),
+                      textStyle: const TextStyle(fontWeight: FontWeight.w900),
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          SizedBox(
-            width: double.infinity,
-            height: 58,
-            child: FilledButton.icon(
-              onPressed: save,
-              icon: const Icon(Icons.save_rounded),
-              label:  Text(L10n.current.saveChanges),
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFD51B46),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w900,
+              ],
+            ),
+            const SizedBox(height: 22),
+            SizedBox(
+              width: double.infinity,
+              height: 58,
+              child: FilledButton.icon(
+                onPressed: save,
+                icon: const Icon(Icons.save_rounded),
+                label:  Text(L10n.current.saveChanges),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFD51B46),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

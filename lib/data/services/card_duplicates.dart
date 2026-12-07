@@ -1,10 +1,12 @@
+import '../../shared/utils/qr_set_codes.dart';
+
 /// Compare payloads, never names: leading zeroes and QR case are meaningful.
 abstract final class CardDuplicates {
   static Set<String> codes(Map card) => {
     if ((card['code']?.toString().trim() ?? '').isNotEmpty)
       card['code'].toString().trim(),
     if (card['type'] == 'QR-set')
-      ...((card['codes']?.toString() ?? '').split('|||')
+      ...(decodeQrSetCodes(card['codes']?.toString() ?? '')
           .map((code) => code.trim()).where((code) => code.isNotEmpty)),
   };
 

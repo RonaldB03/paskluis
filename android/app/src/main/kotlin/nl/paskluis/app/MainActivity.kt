@@ -14,13 +14,34 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     private var watches: WatchBridge? = null
     private var reminders: MethodChannel? = null
+    private var sharedImports: MethodChannel? = null
     private var remindersReady = false
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        acceptSharedFiles(intent)
     }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        sharedImports = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "nl.paskluis.app/shared-import",
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "pending" -> result.success(SharedFileImports.pending(applicationContext))
+                    "remove" -> {
+                        val id = call.arguments as? String
+                        if (id != null && SharedFileImports.remove(applicationContext, id)) {
+                            result.success(null)
+                        } else {
+                            result.error("inbox", "Could not remove the import.", null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
         watches = WatchBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         reminders = MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"nl.paskluis.app/gift-store-reminders")
         reminders?.setMethodCallHandler { call, result ->
@@ -51,10 +72,23 @@ class MainActivity : FlutterFragmentActivity() {
             intent.action = Intent.ACTION_MAIN
         }
         setIntent(intent)
+        acceptSharedFiles(intent)
     }
+
+    private fun acceptSharedFiles(intent: Intent?) {
+        if (intent == null) return
+        if (SharedFileImports.accept(applicationContext, intent) {
+                runOnUiThread { sharedImports?.invokeMethod("available", null) }
+            }) {
+            intent.action = Intent.ACTION_MAIN
+        }
+    }
+
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         watches?.close()
         watches = null
+        sharedImports?.setMethodCallHandler(null)
+        sharedImports = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }

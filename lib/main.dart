@@ -1,4 +1,5 @@
 import 'features/gift_cards/gift_cards_screen.dart';
+import 'shared/widgets/store_review_observer.dart';
 import 'data/services/watch_service.dart';
 import 'data/services/gift_store_reminder_service.dart';
 import 'package:quick_actions/quick_actions.dart';
@@ -21,10 +22,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'firebase_options.dart';
 import 'data/services/locale_service.dart';
+import 'data/services/tutorial_preferences.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'features/home/home_screen.dart';
+import 'features/tutorial/tutorial_screen.dart';
+import 'features/shared_import/shared_import_screen.dart';
 import 'core/theme/app_theme.dart';
 import 'data/services/storage_service.dart';
+import 'data/services/shared_import_service.dart';
 import 'data/services/backup_service.dart';
 import 'data/services/settings_service.dart';
 import 'data/services/supabase_service.dart';
@@ -37,12 +42,8 @@ import 'data/services/push_notification_service.dart';
 import 'features/security/app_lock_gate.dart';
 import 'features/account/account_screen.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  try {
-    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform)
-        .timeout(const Duration(seconds: 5));
-  } catch (_) { /* Messaging is optional; always open the local vault. */ }
   runApp(const PasKluisBootstrap());
 }
 
@@ -56,49 +57,59 @@ class PasKluisBootstrap extends StatefulWidget {
 class _PasKluisBootstrapState extends State<PasKluisBootstrap>
     with WidgetsBindingObserver {
   final _navigatorKey = GlobalKey<NavigatorState>();
+  late final _reviewObserver = StoreReviewObserver(
+    canPresent: () => _vaultReady && !PurchaseService.busy && !_openingPasswordRecovery,
+  );
   late Future<void> _initialization;
   bool _syncingSharedCards = false;
   bool _checkingDeviceSession = false;
   Timer? _deviceSessionTimer;
   StreamSubscription<AuthState>? _authSubscription;
   bool _openingPasswordRecovery = false;
+  bool _vaultReady = false;
+  bool _tutorialPending = false;
+  bool _finishingTutorial = false;
+  bool _addFirstLoyaltyCard = false;
+  bool _checkingImports = false;
+  bool _checkImportsAgain = false;
+  bool _backgroundStarted = false;
+  bool _notificationsReady = false;
+  bool _pushReady = false;
+  bool _registeringPushToken = false;
+  Future<void>? _notificationInitialization;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _reviewObserver.start();
     _initialization = _initialize();
-    _initialization.then((_) {
-      if (!mounted) return;
-      GiftStoreReminderService.instance.start();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final payload = NotificationService.initialPayload;
-        NotificationService.initialPayload = null;
-        if (payload != null) unawaited(_openNotification(payload));
-      });
-    }, onError: (Object _) {});
     LocaleService.locale.addListener(_languageChanged);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _reviewObserver.dispose();
     LocaleService.locale.removeListener(_languageChanged);
     GiftStoreReminderService.instance.dispose();
     _deviceSessionTimer?.cancel();
     _authSubscription?.cancel();
+    NotificationService.onOpen = null;
+    SharedImportService.channel.setMethodCallHandler(null);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_backgroundStarted) return;
     BackupService.setForeground(state == AppLifecycleState.resumed);
     SupportModeService.setForeground(state == AppLifecycleState.resumed);
     if (state == AppLifecycleState.resumed) {
       WatchService.instance.schedule();
       unawaited(WatchService.instance.refresh());
       unawaited(_refreshOnline());
+      _checkSharedImports();
     }
   }
 
@@ -108,24 +119,31 @@ class _PasKluisBootstrapState extends State<PasKluisBootstrap>
   void _languageChanged() {
     if (mounted) setState(() {});
     GiftStoreReminderService.instance.refresh();
-    _syncLanguage();
+    if (_vaultReady) unawaited(_syncLanguage());
   }
 
   Future<void> _syncLanguage() async {
     try {
       await AccountService.syncLanguage();
       await PushNotificationService.syncLanguage();
-      for (final card in StorageService.cardsBox.values.whereType<Map>()) {
-        await NotificationService.syncGiftCard(card);
-      }
+      await _syncGiftNotifications();
     } catch (_) {
       // Device preference remains available offline; retry on app resume/sign-in.
     }
   }
 
+  Future<void> _syncGiftNotifications() async {
+    if (!_notificationsReady) return;
+    for (final card in StorageService.cardsBox.values.whereType<Map>()) {
+      await NotificationService.syncGiftCard(card);
+    }
+  }
+
   Future<void> _checkDeviceSession() async {
     if (_checkingDeviceSession || AccountService.isSigningOut || DeviceSessionService.awaitingClaim ||
-        AccountService.currentUser == null) return;
+        AccountService.currentUser == null) {
+      return;
+    }
     _checkingDeviceSession = true;
     try {
       final isCurrent = await DeviceSessionService.ensureCurrentSession();
@@ -178,37 +196,36 @@ class _PasKluisBootstrapState extends State<PasKluisBootstrap>
   }
 
   Future<void> _registerPushToken() async {
+    if (!_pushReady || _registeringPushToken || !mounted) return;
+    _registeringPushToken = true;
     try {
       await PushNotificationService.registerForCurrentUser();
     } catch (_) {
       // Push is optional; cards remain available when messaging is offline.
+    } finally {
+      _registeringPushToken = false;
     }
   }
 
   Future<void> _initialize() async {
     await StorageService.init();
-    await LocaleService.init(hasSavedCards: StorageService.cardsBox.isNotEmpty);
-    // Remove dynamic shortcuts left by the withdrawn 1.6.0 test build.
-    // Older installations have no shortcuts; failures must not block startup.
-    try { await const QuickActions().clearShortcutItems(); } catch (_) {}
+    final hasSavedCards = StorageService.cardsBox.isNotEmpty;
+    _tutorialPending = await TutorialPreferences.isPending(
+      hasSavedCards: hasSavedCards,
+    );
+    await LocaleService.init(hasSavedCards: hasSavedCards);
+    if (_tutorialPending) await TutorialPreferences.setPending(true);
     await SettingsService.init();
     await AppMenuService.init();
     await ManagedContentService.init();
-    try { await NotificationService.init(); }
-    catch (_) { /* Local cards must remain accessible without notifications. */ }
+    // Restore the locally persisted account before checking ownership of cards.
+    // Supabase refreshes an expired session in the background.
     await SupabaseService.init();
     await TermsService.init();
     await StorageService.reconcileAccount(AccountService.currentUser?.id);
-    await WatchService.instance.init();
-    PurchaseService.init();
     await BackupService.init();
     await SupportModeService.init();
-    try {
-      NotificationService.onOpen = _openNotification;
-      await PushNotificationService.init(onSharedCardChanged: _syncSharedCards, onSupportOpened: _openSupportThread);
-    } catch (_) {
-      // Firebase Messaging may be unavailable on an unsupported device.
-    }
+    if (!mounted) return;
     _authSubscription ??= AccountService.authChanges?.listen((state) async {
       if(AccountService.isSigningOut && state.session != null) return;
       if(state.event == AuthChangeEvent.passwordRecovery) DeviceSessionService.awaitingClaim = true;
@@ -229,6 +246,39 @@ class _PasKluisBootstrapState extends State<PasKluisBootstrap>
         if (!DeviceSessionService.awaitingClaim) unawaited(_refreshOnline());
       }
     });
+    _vaultReady = true;
+    // Render the vault (behind AppLockGate) before starting optional plugins.
+    // This is also scheduled after a successful retry of local initialization.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _startBackgroundServices();
+    });
+  }
+
+  Future<void> _finishTutorial(bool addCard) async {
+    if (!_tutorialPending || _finishingTutorial) return;
+    _finishingTutorial = true;
+    await TutorialPreferences.setPending(false);
+    if (!mounted) return;
+    setState(() {
+      _tutorialPending = false;
+      _addFirstLoyaltyCard = addCard;
+    });
+  }
+
+  void _startBackgroundServices() {
+    if (_backgroundStarted) return;
+    _backgroundStarted = true;
+    SharedImportService.channel.setMethodCallHandler((call) async {
+      if (call.method == 'available') _checkSharedImports();
+    });
+    _checkSharedImports();
+    NotificationService.onOpen = _openNotification;
+    _notificationInitialization = _initializeNotifications();
+    unawaited(_initializePushNotifications());
+    unawaited(_runOptional(WatchService.instance.init));
+    unawaited(_runOptional(PurchaseService.init));
+    // Remove shortcuts left by the withdrawn 1.6.0 test build after opening.
+    unawaited(_runOptional(const QuickActions().clearShortcutItems));
     _deviceSessionTimer ??= Timer.periodic(
       const Duration(seconds: 30), (_) {
         _checkDeviceSession();
@@ -239,17 +289,106 @@ class _PasKluisBootstrapState extends State<PasKluisBootstrap>
     unawaited(_refreshOnline());
   }
 
+  void _checkSharedImports() {
+    if (!mounted || !_vaultReady) return;
+    _checkImportsAgain = true;
+    if (!_checkingImports) unawaited(_drainSharedImports());
+  }
+
+  Future<void> _drainSharedImports() async {
+    _checkingImports = true;
+    try {
+      while (mounted && _checkImportsAgain) {
+        _checkImportsAgain = false;
+        final drafts = await SharedImportService.pending();
+        for (final draft in drafts) {
+          final navigator = _navigatorKey.currentState;
+          if (!mounted || navigator == null) return;
+          if (SharedImportService.contains(draft.id)) {
+            await StorageService.cardsBox.flush();
+          } else {
+            if (!draft.approved) {
+              await navigator.push<void>(
+                MaterialPageRoute(
+                  builder: (_) => SharedImportScreen(draft: draft),
+                ),
+              );
+            } else if (draft.gift && draft.codes.isNotEmpty) {
+              await addSharedGiftCard(
+                navigator.context,
+                id: draft.id,
+                name: draft.name,
+                code: draft.codes.first,
+              );
+            } else if (draft.codes.isNotEmpty) {
+              await SharedImportService.save(
+                id: draft.id,
+                name: draft.name,
+                date: draft.date,
+                codes: draft.codes,
+              );
+            }
+          }
+          if (!mounted) return;
+          await SharedImportService.remove(draft.id);
+        }
+      }
+    } catch (_) {
+      // The pending file stays available after an interrupted read or save.
+    } finally {
+      _checkingImports = false;
+    }
+  }
+
+  Future<void> _runOptional(FutureOr<void> Function() task) async {
+    try {
+      await task();
+    } catch (_) {
+      // Optional integrations must never turn a usable vault into a startup error.
+    }
+  }
+
+  Future<void> _initializeNotifications() async {
+    await _runOptional(() async {
+      await NotificationService.init();
+      if (!mounted) return;
+      _notificationsReady = true;
+      final payload = NotificationService.initialPayload;
+      NotificationService.initialPayload = null;
+      GiftStoreReminderService.instance.start();
+      if (payload != null) {
+        unawaited(_runOptional(() => _openNotification(payload)));
+      }
+      await _syncGiftNotifications();
+    });
+  }
+
+  Future<void> _initializePushNotifications() async {
+    await _runOptional(() async {
+      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+      await _notificationInitialization;
+      if (!mounted) return;
+      await PushNotificationService.init(
+        onSharedCardChanged: _syncSharedCards,
+        onSupportOpened: _openSupportThread,
+      );
+      if (!mounted) return;
+      _pushReady = true;
+      unawaited(_refreshOnline());
+    });
+  }
+
   bool _refreshingOnline = false;
   Future<void> _refreshOnline() async {
-    if (_refreshingOnline) return;
+    if (!_backgroundStarted || _refreshingOnline) return;
     _refreshingOnline = true;
     unawaited(AppMenuService.refresh());
     unawaited(ManagedContentService.refresh());
     try {
       await _checkDeviceSession();
+      unawaited(_registerPushToken());
       await TermsService.sync();
       await SettingsService.refreshRemoteConfig();
-      await _registerPushToken();
       await _syncLanguage();
       await _syncSharedCards();
       await BackupService.refresh();
@@ -272,8 +411,10 @@ class _PasKluisBootstrapState extends State<PasKluisBootstrap>
     } catch (_) {
       if (!mounted) return;
       final context = _navigatorKey.currentContext;
-      if (context != null) ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(L10n.current.supportMessagesLoadFailed)));
+      if (context != null && context.mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(L10n.current.supportMessagesLoadFailed)));
+      }
     }
   }
 
@@ -290,13 +431,21 @@ class _PasKluisBootstrapState extends State<PasKluisBootstrap>
     }
     final shared = payload.startsWith('shared_card:');
     if (!shared && !payload.startsWith('gift_card:')) return;
-    if (shared) await _syncSharedCards();
-    if (!mounted) return;
     final id = payload.substring(payload.indexOf(':') + 1);
     if (id.isEmpty) return;
-    final matches = StorageService.cardsBox.values.whereType<Map>().where((card) =>
-      card[shared ? 'shareMembershipId' : 'id']?.toString() == id &&
-      card['isArchived'] != true && card['isArchived'] != 'true');
+    Iterable<Map> findMatches() => StorageService.cardsBox.values.whereType<Map>().where((card) =>
+        card[shared ? 'shareMembershipId' : 'id']?.toString() == id &&
+        card['isArchived'] != true && card['isArchived'] != 'true');
+    if (shared) {
+      if (findMatches().isEmpty) {
+        // Only a card that has not arrived on this device needs a download.
+        await _syncSharedCards();
+      } else {
+        unawaited(_syncSharedCards());
+      }
+    }
+    if (!mounted) return;
+    final matches = findMatches();
     if (matches.isEmpty) return;
     final card = Map<String, dynamic>.from(matches.first);
     final Widget screen = switch(card['type']) {
@@ -328,6 +477,7 @@ class _PasKluisBootstrapState extends State<PasKluisBootstrap>
       valueListenable: SettingsService.extraClearNotifier,
       builder: (context, extraClear, _) => MaterialApp(
         navigatorKey: _navigatorKey,
+        navigatorObservers: [_reviewObserver],
         title: 'PasKluis',
         debugShowCheckedModeBanner: false,
         locale: LocaleService.locale.value,
@@ -349,6 +499,11 @@ class _PasKluisBootstrapState extends State<PasKluisBootstrap>
             builder: (context, snapshot) => snapshot.connectionState == ConnectionState.done && !snapshot.hasError
                 ? AppLockGate(child: child ?? const SizedBox())
                 : child ?? const SizedBox(),
+          );
+          protectedChild = Listener(
+            onPointerDown: (_) => _reviewObserver.cancelPending(),
+            onPointerSignal: (_) => _reviewObserver.cancelPending(),
+            child: protectedChild,
           );
           if (!extraClear || child == null) return protectedChild;
           final media = MediaQuery.of(context);
@@ -373,7 +528,16 @@ class _PasKluisBootstrapState extends State<PasKluisBootstrap>
               onRetry: () => setState(() => _initialization = _initialize()),
             );
           }
-          return const HomeScreen();
+          if (_tutorialPending) {
+            return PopScope(
+              canPop: false,
+              onPopInvokedWithResult: (didPop, _) {
+                if (!didPop) unawaited(_finishTutorial(false));
+              },
+              child: TutorialScreen(onExit: _finishTutorial),
+            );
+          }
+          return HomeScreen(addFirstLoyaltyCard: _addFirstLoyaltyCard);
         },
         ),
       ),

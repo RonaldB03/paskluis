@@ -1,3 +1,4 @@
+import '../../shared/utils/qr_set_codes.dart';
 import '../../shared/widgets/duplicate_card_warning.dart';
 import '../../data/services/barcode_image_service.dart';
 import 'package:paskluis_v1/l10n/l10n.dart';
@@ -167,7 +168,7 @@ class _ChooseQrCodeScreenState extends State<ChooseQrCodeScreen> {
 
     if (!context.mounted || setName == null || setName.trim().isEmpty) return;
 
-    if (!await confirmDuplicateCard(context, {'type': 'QR-set', 'codes': codes.join('|||')})) return;
+    if (!await confirmDuplicateCard(context, {'type': 'QR-set', 'codes': encodeQrSetCodes(codes)})) return;
     if (!mounted) return;
 
     final now = DateTime.now().toIso8601String();
@@ -178,7 +179,7 @@ class _ChooseQrCodeScreenState extends State<ChooseQrCodeScreen> {
       'name': setName.trim(),
       'code': '',
       'note': '',
-      'codes': codes.join('|||'),
+      'codes': encodeQrSetCodes(codes),
       'used': List.filled(codes.length, 'false').join('|||'),
       'isFavorite': 'false',
       'createdAt': now,
@@ -215,62 +216,65 @@ class _ChooseQrCodeScreenState extends State<ChooseQrCodeScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
-        children: [
-           Text(
-            L10n.current.howWouldYouLikeToAddYour,
-            style: TextStyle(
-              fontSize: 24,
-              height: 1.15,
-              fontWeight: FontWeight.w900,
-              color: Color(0xFF303036),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+          children: [
+             Text(
+              L10n.current.howWouldYouLikeToAddYour,
+              style: TextStyle(
+                fontSize: 24,
+                height: 1.15,
+                fontWeight: FontWeight.w900,
+                color: Color(0xFF303036),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-           Text(
-            L10n.current.scanOneQrCodeOrSeveralTickets,
-            style: TextStyle(
-              fontSize: 16,
-              height: 1.35,
-              color: Color(0xFF555557),
+            const SizedBox(height: 8),
+             Text(
+              L10n.current.scanOneQrCodeOrSeveralTickets,
+              style: TextStyle(
+                fontSize: 16,
+                height: 1.35,
+                color: Color(0xFF555557),
+              ),
             ),
-          ),
-          const SizedBox(height: 22),
-          if (_importing) const LinearProgressIndicator(),
-          _QrChoiceTile(
-            isDisabled: _importing,
-            icon: Icons.qr_code_scanner_rounded,
-            title: L10n.current.scanOneQrCode,
-            subtitle: L10n.current.useYourCameraToAddAQr,
-            onTap: () => openScanner(context),
-          ),
-          const SizedBox(height: 10),
-          _QrChoiceTile(
-            isDisabled: _importing,
-            icon: Icons.confirmation_number_rounded,
-            title: L10n.current.multipleQrCodes,
-            subtitle:
-                L10n.current.scanSeveralTicketsInARowAnd,
-            onTap: () => openMultiScanner(context),
-          ),
-          const SizedBox(height: 10),
-          _QrChoiceTile(
-            isDisabled: _importing,
-            icon: Icons.edit_note_rounded,
-            title: L10n.current.enterManually,
-            subtitle: L10n.current.enterANameAndQrCodeContent,
-            onTap: () => openManual(context),
-          ),
-          const SizedBox(height: 10),
-          _QrChoiceTile(
-            isDisabled: _importing,
-            icon: Icons.image_rounded,
-            title: L10n.current.importPhotoOrScreenshot,
-            subtitle: L10n.current.readOneOrMoreQrCodesFrom,
-            onTap: () => importImages(context),
-          ),
-        ],
+            const SizedBox(height: 22),
+            if (_importing) const LinearProgressIndicator(),
+            _QrChoiceTile(
+              isDisabled: _importing,
+              icon: Icons.qr_code_scanner_rounded,
+              title: L10n.current.scanOneQrCode,
+              subtitle: L10n.current.useYourCameraToAddAQr,
+              onTap: () => openScanner(context),
+            ),
+            const SizedBox(height: 10),
+            _QrChoiceTile(
+              isDisabled: _importing,
+              icon: Icons.confirmation_number_rounded,
+              title: L10n.current.multipleQrCodes,
+              subtitle:
+                  L10n.current.scanSeveralTicketsInARowAnd,
+              onTap: () => openMultiScanner(context),
+            ),
+            const SizedBox(height: 10),
+            _QrChoiceTile(
+              isDisabled: _importing,
+              icon: Icons.edit_note_rounded,
+              title: L10n.current.enterManually,
+              subtitle: L10n.current.enterANameAndQrCodeContent,
+              onTap: () => openManual(context),
+            ),
+            const SizedBox(height: 10),
+            _QrChoiceTile(
+              isDisabled: _importing,
+              icon: Icons.image_rounded,
+              title: L10n.current.importPhotoOrScreenshot,
+              subtitle: L10n.current.readOneOrMoreQrCodesFrom,
+              onTap: () => importImages(context),
+            ),
+          ],
+        ),
       ),
     );
   }

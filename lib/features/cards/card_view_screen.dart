@@ -1,4 +1,5 @@
 import '../../shared/widgets/shared_card_save.dart';
+import '../../shared/widgets/store_review_observer.dart';
 import 'package:paskluis_v1/shared/widgets/secure_card_image.dart';
 import '../../shared/utils/card_barcode.dart';
 import 'package:paskluis_v1/l10n/l10n.dart';
@@ -45,6 +46,12 @@ class _CardViewScreenState extends State<CardViewScreen>
   late int currentIndex;
 
   late final CardScreenSession _screenSession;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (items.isNotEmpty) StoreReviewObserver.trackCard(context);
+  }
 
   @override
   void initState() {
@@ -618,66 +625,69 @@ class _CardViewScreenState extends State<CardViewScreen>
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: PageView.builder(
-              controller: pageController,
-              itemCount: items.length,
-              onPageChanged: (index) {
-                HapticFeedback.selectionClick();
-                setState(() => currentIndex = index);
-                markCurrentCardAsUsed();
-              },
-              itemBuilder: (context, index) {
-                final item = items[index];
-                final linkedGiftCards = getLinkedGiftCards(item);
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: PageView.builder(
+                controller: pageController,
+                itemCount: items.length,
+                onPageChanged: (index) {
+                  HapticFeedback.selectionClick();
+                  setState(() => currentIndex = index);
+                  markCurrentCardAsUsed();
+                },
+                itemBuilder: (context, index) {
+                  final item = items[index];
+                  final linkedGiftCards = getLinkedGiftCards(item);
 
-                return AnimatedBuilder(
-                  animation: pageController,
-                  builder: (context, child) {
-                    double page = currentIndex.toDouble();
+                  return AnimatedBuilder(
+                    animation: pageController,
+                    builder: (context, child) {
+                      double page = currentIndex.toDouble();
 
-                    if (pageController.hasClients &&
-                        pageController.position.haveDimensions) {
-                      page = pageController.page ?? currentIndex.toDouble();
-                    }
+                      if (pageController.hasClients &&
+                          pageController.position.haveDimensions) {
+                        page = pageController.page ?? currentIndex.toDouble();
+                      }
 
-                    final distance = (page - index).abs();
-                    final scale = (1 - distance * 0.05).clamp(0.94, 1.0);
-                    final opacity = (1 - distance * 0.25).clamp(0.65, 1.0);
+                      final distance = (page - index).abs();
+                      final scale = (1 - distance * 0.05).clamp(0.94, 1.0);
+                      final opacity = (1 - distance * 0.25).clamp(0.65, 1.0);
 
-                    return Opacity(
-                      opacity: opacity,
-                      child: Transform.scale(scale: scale, child: child),
-                    );
-                  },
-                  child: LoyaltyBarcodeCard(
-                    item: item,
-                    barcode: getBarcodeType(item),
-                    linkedGiftCards: linkedGiftCards,
-                    onDetails: openDetails,
-                    onOpenGiftCards: () => openLinkedGiftCards(linkedGiftCards),
-                  ),
-                );
-              },
+                      return Opacity(
+                        opacity: opacity,
+                        child: Transform.scale(scale: scale, child: child),
+                      );
+                    },
+                    child: LoyaltyBarcodeCard(
+                      item: item,
+                      barcode: getBarcodeType(item),
+                      linkedGiftCards: linkedGiftCards,
+                      onDetails: openDetails,
+                      onOpenGiftCards: () => openLinkedGiftCards(linkedGiftCards),
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
-          if (items.length > 1) ...[
-            const SizedBox(height: 8),
-            _Dots(count: items.length, activeIndex: currentIndex),
+            if (items.length > 1) ...[
+              const SizedBox(height: 8),
+              _Dots(count: items.length, activeIndex: currentIndex),
+            ],
+            const SizedBox(height: 16),
+             Text(
+              L10n.current.holdTheBarcodeUpToTheScanner,
+              style: TextStyle(
+                color: Colors.black45,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 24),
           ],
-          const SizedBox(height: 16),
-           Text(
-            L10n.current.holdTheBarcodeUpToTheScanner,
-            style: TextStyle(
-              color: Colors.black45,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 24),
-        ],
+        ),
       ),
     );
   }

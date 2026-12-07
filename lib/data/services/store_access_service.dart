@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'supabase_service.dart';
+import 'promotion_claim_storage.dart';
 
 /// Store access belongs to the store receipt, independently of app sign-in.
 /// Proofs stay in secure storage and are never part of card backups or logs.
@@ -24,8 +25,11 @@ abstract final class StoreAccessService {
   static Future<bool> load() async {
     if (!_loaded) {
       String? raw;
-      try { raw = await _secure.read(key: _key); }
-      catch (_) { return false; }
+      try {
+        raw = await _secure.read(key: _key);
+      } catch (_) {
+        return false;
+      }
       try {
         _cached = raw == null
             ? null
@@ -41,8 +45,9 @@ abstract final class StoreAccessService {
     final checked = DateTime.tryParse(row['verifiedAt']?.toString() ?? '');
     if (checked != null &&
         DateTime.now().difference(checked).inMinutes < 15 &&
-        !checked.isAfter(DateTime.now()))
+        !checked.isAfter(DateTime.now())) {
       return cacheIsActive(row, DateTime.now());
+    }
     return _refresh ??= _refreshAccess(row).whenComplete(() => _refresh = null);
   }
 
@@ -57,15 +62,22 @@ abstract final class StoreAccessService {
   static Future<bool> verify(String proof, {bool linkAccount = false}) async {
     final client = SupabaseService.client;
     if (client == null) throw StateError('Store verification unavailable');
-    final response = await client.functions.invoke(
-      'verify-store-purchase',
-      body: {
-        'platform': Platform.isIOS ? 'apple' : 'google',
-        'productId': 'paskluis_plus',
-        'proof': proof,
-        'linkAccount': linkAccount,
-      },
-    ).timeout(const Duration(seconds: 45));
+    String? promotionToken;
+    try {
+      promotionToken = await PromotionClaimStorage.read();
+    } catch (_) {}
+    final response = await client.functions
+        .invoke(
+          'verify-store-purchase',
+          body: {
+            'platform': Platform.isIOS ? 'apple' : 'google',
+            'productId': 'paskluis_plus',
+            'proof': proof,
+            'linkAccount': linkAccount,
+            'promotionClaimToken': ?promotionToken,
+          },
+        )
+        .timeout(const Duration(seconds: 45));
     final data = response.data;
     if (data is! Map || data['verified'] != true || data['active'] is! bool) {
       throw StateError('Store verification failed');

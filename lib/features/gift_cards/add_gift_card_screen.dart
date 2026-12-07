@@ -26,6 +26,7 @@ import '../scanner/scanner_screen.dart';
 
 class AddGiftCardScreen extends StatefulWidget {
   final bool isEditing;
+  final String? initialId;
   final String? initialName;
   final String? initialCode;
   final String? initialCardNumber;
@@ -46,6 +47,7 @@ class AddGiftCardScreen extends StatefulWidget {
   const AddGiftCardScreen({
     super.key,
     this.isEditing = false,
+    this.initialId,
     this.initialName,
     this.initialCode,
     this.initialCardNumber,
@@ -357,7 +359,7 @@ class _AddGiftCardScreenState extends State<AddGiftCardScreen> {
     final now = DateTime.now().toIso8601String();
 
     final result = <String, String>{
-      'id': DateTime.now().millisecondsSinceEpoch.toString(),
+      'id': widget.initialId ?? DateTime.now().millisecondsSinceEpoch.toString(),
       'type': 'Cadeaukaart',
       'name': name,
       'code': code,

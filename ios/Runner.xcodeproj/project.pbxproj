@@ -7,6 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B91800000000000000000001 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B91800000000000000000011 /* ShareViewController.swift */; };
+		B91800000000000000000002 /* SharedFileReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B91800000000000000000012 /* SharedFileReader.swift */; };
+		B91800000000000000000003 /* SharedImportInbox.swift in Runner Sources */ = {isa = PBXBuildFile; fileRef = B91800000000000000000013 /* SharedImportInbox.swift */; };
+		B91800000000000000000004 /* SharedImportInbox.swift in Extension Sources */ = {isa = PBXBuildFile; fileRef = B91800000000000000000013 /* SharedImportInbox.swift */; };
+		B91800000000000000000005 /* paskluis.png in Resources */ = {isa = PBXBuildFile; fileRef = B91800000000000000000014 /* paskluis.png */; };
+		B91800000000000000000006 /* PasKluisShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B91800000000000000000015 /* PasKluisShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A01900000000000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A01900000000000000000002 /* InfoPlist.strings */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
@@ -20,6 +26,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		B91800000000000000000020 /* PasKluisShare proxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B91800000000000000000030;
+			remoteInfo = PasKluisShare;
+		};
 		331C8085294A63A400263BE5 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
@@ -30,6 +43,15 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		B91800000000000000000021 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (B91800000000000000000006 /* PasKluisShare.appex in Embed Foundation Extensions */, );
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9705A1C41CF9048500538489 /* Embed Frameworks */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -43,6 +65,14 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B91800000000000000000011 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		B91800000000000000000012 /* SharedFileReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedFileReader.swift; sourceTree = "<group>"; };
+		B91800000000000000000013 /* SharedImportInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedImport/SharedImportInbox.swift; sourceTree = SOURCE_ROOT; };
+		B91800000000000000000014 /* paskluis.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = paskluis.png; path = ../assets/tutorial/paskluis.png; sourceTree = SOURCE_ROOT; };
+		B91800000000000000000015 /* PasKluisShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PasKluisShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B91800000000000000000016 /* Share.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Share.xcconfig; sourceTree = "<group>"; };
+		B91800000000000000000017 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B91800000000000000000018 /* PasKluisShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PasKluisShare.entitlements; sourceTree = "<group>"; };
         A01900000000000000000003 /* nl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nl; path = nl.lproj/InfoPlist.strings; sourceTree = "<group>"; };
         A01900000000000000000004 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
@@ -75,6 +105,20 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		B91800000000000000000022 /* PasKluisShare */ = {
+			isa = PBXGroup;
+			children = (
+				B91800000000000000000011 /* ShareViewController.swift */,
+				B91800000000000000000012 /* SharedFileReader.swift */,
+				B91800000000000000000013 /* SharedImportInbox.swift */,
+				B91800000000000000000014 /* paskluis.png */,
+				B91800000000000000000016 /* Share.xcconfig */,
+				B91800000000000000000017 /* Info.plist */,
+				B91800000000000000000018 /* PasKluisShare.entitlements */,
+			);
+			path = PasKluisShare;
+			sourceTree = "<group>";
+		};
 		331C8082294A63A400263BE5 /* RunnerTests */ = {
 			isa = PBXGroup;
 			children = (
@@ -99,6 +143,7 @@
 			children = (
 				9740EEB11CF90186004384FC /* Flutter */,
 				97C146F01CF9000F007C117D /* Runner */,
+				B91800000000000000000022 /* PasKluisShare */,
 				97C146EF1CF9000F007C117D /* Products */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
 			);
@@ -108,6 +153,7 @@
 			isa = PBXGroup;
 			children = (
 				97C146EE1CF9000F007C117D /* Runner.app */,
+				B91800000000000000000015 /* PasKluisShare.appex */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
 			);
 			name = Products;
@@ -134,6 +180,20 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		B91800000000000000000030 /* PasKluisShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B91800000000000000000031 /* PasKluisShare configurations */;
+			buildPhases = (
+				B91800000000000000000032 /* Sources */,
+				B91800000000000000000033 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = PasKluisShare;
+			productName = PasKluisShare;
+			productReference = B91800000000000000000015 /* PasKluisShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		331C8080294A63A400263BE5 /* RunnerTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 331C8087294A63A400263BE5 /* Build configuration list for PBXNativeTarget "RunnerTests" */;
@@ -155,6 +215,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 97C147051CF9000F007C117D /* Build configuration list for PBXNativeTarget "Runner" */;
 			buildPhases = (
+				B91800000000000000000021 /* Embed Foundation Extensions */,
 				9740EEB61CF901F6004384FC /* Run Script */,
 				97C146EA1CF9000F007C117D /* Sources */,
 				97C146EB1CF9000F007C117D /* Frameworks */,
@@ -165,6 +226,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				B91800000000000000000034 /* PasKluisShare dependency */,
 			);
 			name = Runner;
 			productName = Runner;
@@ -206,12 +268,19 @@
 			projectRoot = "";
 			targets = (
 				97C146ED1CF9000F007C117D /* Runner */,
+				B91800000000000000000030 /* PasKluisShare */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		B91800000000000000000033 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (B91800000000000000000005 /* paskluis.png in Resources */, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		331C807F294A63A400263BE5 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -269,6 +338,16 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		B91800000000000000000032 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B91800000000000000000001 /* ShareViewController.swift in Sources */,
+				B91800000000000000000002 /* SharedFileReader.swift in Sources */,
+				B91800000000000000000004 /* SharedImportInbox.swift in Extension Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		331C807D294A63A400263BE5 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -282,6 +361,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
+				B91800000000000000000003 /* SharedImportInbox.swift in Runner Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 			);
@@ -290,6 +370,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		B91800000000000000000034 /* PasKluisShare dependency */ = {
+			isa = PBXTargetDependency;
+			target = B91800000000000000000030 /* PasKluisShare */;
+			targetProxy = B91800000000000000000020 /* PasKluisShare proxy */;
+		};
 		331C8086294A63A400263BE5 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 97C146ED1CF9000F007C117D /* Runner */;
@@ -318,6 +403,24 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		B91800000000000000000035 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B91800000000000000000016 /* Share.xcconfig */;
+			buildSettings = { SWIFT_OPTIMIZATION_LEVEL = "-Onone"; };
+			name = Debug;
+		};
+		B91800000000000000000036 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B91800000000000000000016 /* Share.xcconfig */;
+			buildSettings = {};
+			name = Profile;
+		};
+		B91800000000000000000037 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B91800000000000000000016 /* Share.xcconfig */;
+			buildSettings = {};
+			name = Release;
+		};
 		249021D3217E4FDB00AE95B9 /* Profile */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -601,6 +704,16 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		B91800000000000000000031 /* PasKluisShare configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B91800000000000000000035 /* Debug */,
+				B91800000000000000000036 /* Profile */,
+				B91800000000000000000037 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		331C8087294A63A400263BE5 /* Build configuration list for PBXNativeTarget "RunnerTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

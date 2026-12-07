@@ -24,15 +24,15 @@ import '../../data/services/settings_service.dart';
 import '../../data/templates/card_templates.dart';
 import '../../shared/widgets/brand_logo.dart';
 import '../../shared/utils/amount_format.dart';
+import '../../shared/utils/qr_set_codes.dart';
 import '../../shared/utils/logo_layout.dart';
 import '../../shared/widgets/main_bottom_nav.dart';
 import '../../shared/widgets/main_tab_swipe_region.dart';
 import '../../shared/widgets/main_tab_route.dart';
 
-import '../cards/card_preview_screen.dart';
+import '../cards/card_form_flow.dart';
 import '../cards/card_view_screen.dart';
 import '../cards/cards_screen.dart';
-import '../cards/choose_card_template_screen.dart';
 import '../cards/add_card_screen.dart';
 import '../cards/edit_card_screen.dart';
 
@@ -50,7 +50,9 @@ import '../premium/home_plus_prompt.dart';
 import '../scanner/smart_add_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.addFirstLoyaltyCard = false});
+
+  final bool addFirstLoyaltyCard;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -75,10 +77,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } else {
       _locationState = LocationAccessState.permissionNeeded;
     }
-    if (!_openedInitialTab) {
+    if (!_openedInitialTab || widget.addFirstLoyaltyCard) {
       _openedInitialTab = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
+        if (widget.addFirstLoyaltyCard) {
+          if (ModalRoute.isCurrentOf(context) == true) openLoyaltyAddFlow();
+          return;
+        }
         final index = switch (SettingsService.defaultStartTab) {
           'cards' => 1,
           'qr' => 2,
@@ -346,81 +352,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return null;
   }
 
-  Future<Map<String, dynamic>> saveNewCard(
-    Map<String, String> result, {
-    required String forcedType,
-  }) async {
-    final now = DateTime.now().toIso8601String();
-
-    final Map<String, dynamic> card = {
-      'id': result['id'] ?? DateTime.now().millisecondsSinceEpoch.toString(),
-      'type': result['type'] ?? forcedType,
-      'name': result['name'] ?? '',
-      'code': result['code'] ?? '',
-      'codeFormat': result['codeFormat'] ?? 'barcode',
-      'barcodeSymbology': result['barcodeSymbology'] ?? '',
-      'note': result['note'] ?? '',
-      'cardNumber': result['cardNumber'] ?? '',
-      'pinCode': result['pinCode'] ?? '',
-      'initialBalance': result['initialBalance'] ?? '',
-      'currentBalance': result['currentBalance'] ?? '',
-      'brandId': result['brandId'] ?? '',
-      'logoAsset': result['logoAsset'] ?? '',
-      'brandColor': result['brandColor'] ?? '',
-      for (final entry in result.entries)
-        if (entry.key.startsWith('logo') &&
-            (entry.key.endsWith('Scale') ||
-                entry.key.endsWith('X') ||
-                entry.key.endsWith('Y')))
-          entry.key: entry.value,
-      'customImage': result['customImage'] ?? '',
-      'isFavorite': result['isFavorite'] == 'true',
-      'createdAt': result['createdAt'] ?? now,
-      'updatedAt': result['updatedAt'] ?? now,
-      'lastUsedAt': result['lastUsedAt'] ?? '',
-      'balanceHistory': result['balanceHistory'] ?? '[]',
-      'balanceUpdatedAt': result['balanceUpdatedAt'] ?? '',
-      'expiryDate': result['expiryDate'] ?? '',
-      'expiryNotificationsEnabled': result['expiryNotificationsEnabled'] == 'true',
-      'isArchived': result['isArchived'] == 'true',
-    };
-
-    await StorageService.addCard(card);
-    try {
-      await NotificationService.syncGiftCard(card);
-    } catch (_) {
-      // Saving the card is the primary action; reminders are best effort.
-    }
-    return card;
-  }
-
-  Future<void> openLoyaltyAddFlow() async {
-    final result = await Navigator.push<Map<String, String>>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const ChooseCardTemplateScreen(type: 'Pasje'),
-      ),
-    );
-
-    if (!mounted || result == null) return;
-
-    final savedCard = await saveNewCard(result, forcedType: 'Pasje');
-
-    if (!mounted) return;
-
-    if (result['openPreviewAfterSave'] == 'true') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => CardPreviewScreen(
-            item: savedCard.map(
-              (key, value) => MapEntry(key, value?.toString() ?? ''),
-            ),
-          ),
-        ),
-      );
-    }
-  }
+  Future<void> openLoyaltyAddFlow() => openLoyaltyCardAddFlow(context);
 
   Future<void> openQrAddFlow() async {
     final result = await Navigator.push<Map<String, String>>(
@@ -435,10 +367,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     if (type == 'QR-set') {
       final codes = result['codes'] ?? '';
-      final codeList = codes
-          .split('|||')
-          .where((code) => code.trim().isNotEmpty)
-          .toList();
+      final codeList = decodeQrSetCodes(codes);
 
       await StorageService.addCard({
         'id': result['id'] ?? DateTime.now().millisecondsSinceEpoch.toString(),

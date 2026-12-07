@@ -6,6 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:paskluis_v1/data/services/barcode_image_service.dart';
+import 'package:paskluis_v1/features/qr_codes/multi_qr_scanner_screen.dart';
+import 'package:paskluis_v1/features/qr_codes/qr_scanner_screen.dart';
+import 'package:paskluis_v1/features/scanner/scanner_screen.dart';
+import 'package:paskluis_v1/l10n/l10n.dart';
 import 'package:paskluis_v1/shared/widgets/scanner_camera.dart';
 
 void main() {
@@ -91,6 +95,46 @@ void main() {
     await controller.dispose();
     MobileScannerPlatform.instance = previous;
   });
+
+  const scannerScreens = <String, Widget>{
+    'loyalty card scanner': ScannerScreen(mode: ScannerMode.barcode),
+    'single QR scanner': QrScannerScreen(),
+    'multiple QR scanner': MultiQrScannerScreen(),
+  };
+
+  for (final entry in scannerScreens.entries) {
+    testWidgets('${entry.key} keeps its bottom button above the system bar', (
+      tester,
+    ) async {
+      final previous = MobileScannerPlatform.instance;
+      MobileScannerPlatform.instance = _ScannerPlatform();
+      addTearDown(() => MobileScannerPlatform.instance = previous);
+
+      const screenSize = Size(420, 740);
+      const systemBar = FakeViewPadding(bottom: 48);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = screenSize;
+      tester.view.padding = systemBar;
+      tester.view.viewPadding = systemBar;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewPadding);
+
+      await tester.pumpWidget(MaterialApp(home: entry.value));
+      await tester.pump(const Duration(milliseconds: 300));
+      final switchCamera = find.widgetWithText(
+        TextButton,
+        L10n.current.switchCamera,
+      );
+      expect(
+        tester.getRect(switchCamera).bottom,
+        lessThanOrEqualTo(screenSize.height - systemBar.bottom),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(tester.takeException(), isNull);
+    });
+  }
 }
 
 class _ScannerPlatform extends MobileScannerPlatform {

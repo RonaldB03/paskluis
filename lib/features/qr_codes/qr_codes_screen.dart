@@ -1,4 +1,6 @@
 import '../../data/services/card_share_service.dart';
+import '../../shared/utils/qr_set_codes.dart';
+import '../../shared/widgets/store_review_observer.dart';
 import '../../shared/widgets/shared_card_save.dart';
 import '../../shared/widgets/share_stored_card.dart';
 import '../../data/services/settings_service.dart';
@@ -91,10 +93,7 @@ class QrCodesScreen extends StatelessWidget {
 
   List<String> parseCodes(Map<String, dynamic> item) {
     if (item['type']?.toString() == 'QR-set') {
-      return (item['codes']?.toString() ?? '')
-          .split('|||')
-          .where((code) => code.trim().isNotEmpty)
-          .toList();
+      return decodeQrSetCodes(item['codes']?.toString() ?? '');
     }
 
     final code = item['code']?.toString() ?? '';
@@ -134,10 +133,7 @@ class QrCodesScreen extends StatelessWidget {
 
     if (type == 'QR-set') {
       final codes = result['codes'] ?? '';
-      final codeList = codes
-          .split('|||')
-          .where((code) => code.trim().isNotEmpty)
-          .toList();
+      final codeList = decodeQrSetCodes(codes);
 
       await StorageService.addCard({
         'id': result['id'] ?? DateTime.now().millisecondsSinceEpoch.toString(),
@@ -537,6 +533,12 @@ class _QrCodeViewScreenState extends State<QrCodeViewScreen>
   late final PageController pageController;
   CardScreenSession? _screenSession;
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.items.isNotEmpty) StoreReviewObserver.trackCard(context);
+  }
+
   void _startScreenSession() {
     _screenSession ??= (widget.screenController ?? CardScreenSession.controller).open(
       brighten: SettingsService.autoBrightnessEnabled,
@@ -564,10 +566,7 @@ class _QrCodeViewScreenState extends State<QrCodeViewScreen>
 
   List<String> get currentCodes {
     if (isSet) {
-      return (item['codes']?.toString() ?? '')
-          .split('|||')
-          .where((code) => code.trim().isNotEmpty)
-          .toList();
+      return decodeQrSetCodes(item['codes']?.toString() ?? '');
     }
 
     final code = item['code']?.toString() ?? '';
@@ -768,10 +767,7 @@ class _QrCodeViewScreenState extends State<QrCodeViewScreen>
                   final current = widget.items[index];
                   final isSet = current['type']?.toString() == 'QR-set';
                   final codes = isSet
-                      ? (current['codes']?.toString() ?? '')
-                            .split('|||')
-                            .where((code) => code.trim().isNotEmpty)
-                            .toList()
+                      ? decodeQrSetCodes(current['codes']?.toString() ?? '')
                       : [current['code']?.toString() ?? '']
                             .where((code) => code.trim().isNotEmpty)
                             .toList();
@@ -818,240 +814,240 @@ class _QrCodeViewScreenState extends State<QrCodeViewScreen>
           ),
         ],
       ),
-      body: PageView.builder(
-        controller: pageController,
-        itemCount: widget.items.length,
-        onPageChanged: (index) {
-          setState(() {
-            currentIndex = index;
-            ticketIndex = 0;
-          });
-          markCurrentQrAsUsed();
-        },
-        itemBuilder: (context, index) {
-          final current = widget.items[index];
-          final isCurrentSet = current['type']?.toString() == 'QR-set';
+      body: SafeArea(
+        top: false,
+        child: PageView.builder(
+          controller: pageController,
+          itemCount: widget.items.length,
+          onPageChanged: (index) {
+            setState(() {
+              currentIndex = index;
+              ticketIndex = 0;
+            });
+            markCurrentQrAsUsed();
+          },
+          itemBuilder: (context, index) {
+            final current = widget.items[index];
+            final isCurrentSet = current['type']?.toString() == 'QR-set';
 
-          final codes = isCurrentSet
-              ? (current['codes']?.toString() ?? '')
-                    .split('|||')
-                    .where((code) => code.trim().isNotEmpty)
-                    .toList()
-              : [current['code']?.toString() ?? '']
-                    .where((code) => code.trim().isNotEmpty)
-                    .toList();
+            final codes = isCurrentSet
+                ? decodeQrSetCodes(current['codes']?.toString() ?? '')
+                : [current['code']?.toString() ?? '']
+                      .where((code) => code.trim().isNotEmpty)
+                      .toList();
 
-          final rawUsed = current['used']?.toString() ?? '';
-          final used = rawUsed.isEmpty
-              ? List.filled(codes.length, false)
-              : rawUsed.split('|||').map((v) => v == 'true').toList();
+            final rawUsed = current['used']?.toString() ?? '';
+            final used = rawUsed.isEmpty
+                ? List.filled(codes.length, false)
+                : rawUsed.split('|||').map((v) => v == 'true').toList();
 
-          while (used.length < codes.length) {
-            used.add(false);
-          }
+            while (used.length < codes.length) {
+              used.add(false);
+            }
 
-          final safeTicketIndex = ticketIndex >= codes.length ? 0 : ticketIndex;
+            final safeTicketIndex = ticketIndex >= codes.length ? 0 : ticketIndex;
 
-          final currentName = current['name']?.toString() ?? 'QR-code';
-          final currentCode = codes.isEmpty
-              ? ''
-              : codes[safeTicketIndex].trim();
-          final currentNote = current['note']?.toString() ?? '';
-          final currentUsed = used.isEmpty
-              ? false
-              : used[safeTicketIndex] == true;
+            final currentName = current['name']?.toString() ?? 'QR-code';
+            final currentCode = codes.isEmpty
+                ? ''
+                : codes[safeTicketIndex].trim();
+            final currentNote = current['note']?.toString() ?? '';
+            final currentUsed = used.isEmpty
+                ? false
+                : used[safeTicketIndex] == true;
 
-          final usedCount = used.where((value) => value == true).length;
+            final usedCount = used.where((value) => value == true).length;
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 30),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(30),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.055),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      currentName,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF333333),
-                      ),
-                    ),
-                    if (isCurrentSet) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        L10n.current.ticketOfUsed((safeTicketIndex + 1).toString(), (codes.length).toString(), (usedCount).toString()),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black.withOpacity(0.55),
-                        ),
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 30),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(30),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.055),
+                        blurRadius: 20,
+                        offset: const Offset(0, 10),
                       ),
                     ],
-                    const SizedBox(height: 22),
-                    Container(
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF7F7F8),
-                        borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        currentName,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF333333),
+                        ),
                       ),
-                      child: Stack(
+                      if (isCurrentSet) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          L10n.current.ticketOfUsed((safeTicketIndex + 1).toString(), (codes.length).toString(), (usedCount).toString()),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.black.withOpacity(0.55),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 22),
+                      Container(
                         alignment: Alignment.center,
-                        children: [
-                          if (currentCode.isEmpty)
-                             SizedBox(
-                              height: 245,
-                              child: Center(
-                                child: Text(L10n.current.noQrCodeFound),
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF7F7F8),
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            if (currentCode.isEmpty)
+                               SizedBox(
+                                height: 245,
+                                child: Center(
+                                  child: Text(L10n.current.noQrCodeFound),
+                                ),
+                              )
+                            else
+                              QrImageView(
+                                data: currentCode,
+                                version: QrVersions.auto,
+                                size: 245,
+                                backgroundColor: Colors.white,
+                                errorCorrectionLevel: QrErrorCorrectLevel.M,
                               ),
-                            )
-                          else
-                            QrImageView(
-                              data: currentCode,
-                              version: QrVersions.auto,
-                              size: 245,
-                              backgroundColor: Colors.white,
-                              errorCorrectionLevel: QrErrorCorrectLevel.M,
-                            ),
-                          if (currentUsed)
-                            Container(
-                              width: 245,
-                              height: 245,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.86),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child:  Center(
-                                child: Text(
-                                  L10n.current.used571,
-                                  style: TextStyle(
-                                    color: Color(0xFFD51B46),
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 1.5,
+                            if (currentUsed)
+                              Container(
+                                width: 245,
+                                height: 245,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.86),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child:  Center(
+                                  child: Text(
+                                    L10n.current.used571,
+                                    style: TextStyle(
+                                      color: Color(0xFFD51B46),
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 1.5,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              if (isCurrentSet) ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 54,
-                        child: OutlinedButton.icon(
-                          onPressed: showFirstUnused,
-                          icon: const Icon(Icons.skip_next_rounded),
-                          label:  Text(L10n.current.firstUnused),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFFD51B46),
-                            side: const BorderSide(
-                              color: Color(0xFFD51B46),
-                              width: 1.2,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(28),
-                            ),
-                            textStyle: const TextStyle(
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
+                          ],
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: SizedBox(
-                        height: 54,
-                        child: FilledButton.icon(
-                          onPressed: nextTicket,
-                          icon: const Icon(Icons.arrow_forward_rounded),
-                          label:  Text(L10n.current.next),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFFD51B46),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(28),
-                            ),
-                            textStyle: const TextStyle(
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-              ],
-              SizedBox(
-                height: 56,
-                child: FilledButton.icon(
-                  onPressed: current['isShared'] == true && current['canEditShared'] != true ? null : toggleCurrentTicketUsed,
-                  icon: Icon(
-                    currentUsed
-                        ? Icons.undo_rounded
-                        : Icons.check_circle_rounded,
-                  ),
-                  label: Text(
-                    currentUsed
-                        ? L10n.current.markAsUnused
-                        : isCurrentSet
-                        ? L10n.current.ticketUsed
-                        : L10n.current.qrCodeUsed,
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFD51B46),
-                    disabledBackgroundColor: Colors.black12,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                    textStyle: const TextStyle(fontWeight: FontWeight.w900),
+                    ],
                   ),
                 ),
-              ),
-              if (currentNote.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(24),
+                if (isCurrentSet) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SizedBox(
+                          height: 54,
+                          child: OutlinedButton.icon(
+                            onPressed: showFirstUnused,
+                            icon: const Icon(Icons.skip_next_rounded),
+                            label:  Text(L10n.current.firstUnused),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFFD51B46),
+                              side: const BorderSide(
+                                color: Color(0xFFD51B46),
+                                width: 1.2,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(28),
+                              ),
+                              textStyle: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: SizedBox(
+                          height: 54,
+                          child: FilledButton.icon(
+                            onPressed: nextTicket,
+                            icon: const Icon(Icons.arrow_forward_rounded),
+                            label:  Text(L10n.current.next),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFFD51B46),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(28),
+                              ),
+                              textStyle: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  child: Text(
-                    currentNote,
-                    style: const TextStyle(
-                      fontSize: 15.5,
-                      height: 1.35,
-                      color: Color(0xFF333333),
+                  const SizedBox(height: 10),
+                ],
+                SizedBox(
+                  height: 56,
+                  child: FilledButton.icon(
+                    onPressed: current['isShared'] == true && current['canEditShared'] != true ? null : toggleCurrentTicketUsed,
+                    icon: Icon(
+                      currentUsed
+                          ? Icons.undo_rounded
+                          : Icons.check_circle_rounded,
+                    ),
+                    label: Text(
+                      currentUsed
+                          ? L10n.current.markAsUnused
+                          : isCurrentSet
+                          ? L10n.current.ticketUsed
+                          : L10n.current.qrCodeUsed,
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFD51B46),
+                      disabledBackgroundColor: Colors.black12,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                      textStyle: const TextStyle(fontWeight: FontWeight.w900),
                     ),
                   ),
                 ),
+                if (currentNote.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Text(
+                      currentNote,
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        height: 1.35,
+                        color: Color(0xFF333333),
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -1150,10 +1146,7 @@ class _QrTile extends StatelessWidget {
 
   List<String> get codes {
     if (item['type']?.toString() == 'QR-set') {
-      return (item['codes']?.toString() ?? '')
-          .split('|||')
-          .where((code) => code.trim().isNotEmpty)
-          .toList();
+      return decodeQrSetCodes(item['codes']?.toString() ?? '');
     }
 
     final code = item['code']?.toString() ?? '';

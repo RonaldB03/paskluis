@@ -1,4 +1,5 @@
 import 'gift_store_reminder_settings.dart';
+import 'store_review_tile.dart';
 import 'watch_settings_screen.dart';
 import '../../data/services/watch_service.dart';
 import 'dart:async';
@@ -640,6 +641,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             !AppMenuService.current!.sections.any((section) => section['id'] == 'cards'))
           _watchSection(),
         if (_isAdmin) _plain(const {}, L10n.current.administrator, Icons.admin_panel_settings_outlined, () => _open(const AdminToolsScreen())),
+        const StoreReviewTile(),
         Center(child: Padding(padding: const EdgeInsets.only(top: 12), child: Text('PasKluis $_version', style: const TextStyle(color: Color(0xFF77717D), fontSize: 12)))),
       ]),
     );

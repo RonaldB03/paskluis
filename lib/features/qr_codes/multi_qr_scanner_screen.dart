@@ -159,7 +159,7 @@ class _MultiQrScannerScreenState extends State<MultiQrScannerScreen>
           Positioned(
             left: 20,
             right: 20,
-            bottom: 40,
+            bottom: MediaQuery.paddingOf(context).bottom + 40,
             child: Column(
               children: [
                 Text(

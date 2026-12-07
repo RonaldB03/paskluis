@@ -222,136 +222,139 @@ class _EditGiftCardScreenState extends State<EditGiftCardScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          _LogoPreview(
-            logoAsset: logoAsset,
-            customImage: customImage,
-            backgroundColor: logoBackground,
-            onPickImage: pickImage,
-            onRemoveImage: () {
-              setState(() {
-                customImage = '';
-                logoAsset = '';
-                brandColor = '';
-              });
-            },
-          ),
-          const SizedBox(height: 18),
-          TextField(
-            controller: nameController,
-            decoration:  InputDecoration(
-              labelText: L10n.current.name,
-              border: OutlineInputBorder(),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            _LogoPreview(
+              logoAsset: logoAsset,
+              customImage: customImage,
+              backgroundColor: logoBackground,
+              onPickImage: pickImage,
+              onRemoveImage: () {
+                setState(() {
+                  customImage = '';
+                  logoAsset = '';
+                  brandColor = '';
+                });
+              },
             ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: codeController,
-            decoration: InputDecoration(
-              labelText: L10n.current.barcode,
-              border: const OutlineInputBorder(),
-              suffixIcon: IconButton(
-                onPressed: scanCode,
-                icon: const Icon(Icons.qr_code_scanner),
+            const SizedBox(height: 18),
+            TextField(
+              controller: nameController,
+              decoration:  InputDecoration(
+                labelText: L10n.current.name,
+                border: OutlineInputBorder(),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: scanCode,
-            icon: const Icon(Icons.qr_code_scanner),
-            label:  Text(L10n.current.scanBarcodeAgain),
-          ),
-          const SizedBox(height: 24),
-           Text(
-            L10n.current.giftCardDetails,
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: cardNumberController,
-            decoration:  InputDecoration(
-              labelText: L10n.current.cardNumber,
-              border: OutlineInputBorder(),
+            const SizedBox(height: 16),
+            TextField(
+              controller: codeController,
+              decoration: InputDecoration(
+                labelText: L10n.current.barcode,
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  onPressed: scanCode,
+                  icon: const Icon(Icons.qr_code_scanner),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: pinCodeController,
-            obscureText: true,
-            decoration:  InputDecoration(
-              labelText: L10n.current.pinScratchCode,
-              border: OutlineInputBorder(),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: scanCode,
+              icon: const Icon(Icons.qr_code_scanner),
+              label:  Text(L10n.current.scanBarcodeAgain),
             ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: initialBalanceController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration:  InputDecoration(
-              labelText: L10n.current.originalBalance,
-              prefixText: '€ ',
-              border: OutlineInputBorder(),
+            const SizedBox(height: 24),
+             Text(
+              L10n.current.giftCardDetails,
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
             ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: currentBalanceController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration:  InputDecoration(
-              labelText: L10n.current.currentBalance,
-              prefixText: '€ ',
-              border: OutlineInputBorder(),
+            const SizedBox(height: 12),
+            TextField(
+              controller: cardNumberController,
+              decoration:  InputDecoration(
+                labelText: L10n.current.cardNumber,
+                border: OutlineInputBorder(),
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: noteController,
-            maxLines: 3,
-            decoration:  InputDecoration(
-              labelText: L10n.current.note,
-              border: OutlineInputBorder(),
+            const SizedBox(height: 16),
+            TextField(
+              controller: pinCodeController,
+              obscureText: true,
+              decoration:  InputDecoration(
+                labelText: L10n.current.pinScratchCode,
+                border: OutlineInputBorder(),
+              ),
             ),
-          ),
-          const SizedBox(height: 20),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.event_rounded, color: Color(0xFFD51B46)),
-            title: Text(
-              expiryDate == null
-                  ? L10n.current.addExpiryDate
-                  : '${expiryDate!.day.toString().padLeft(2, '0')}-${expiryDate!.month.toString().padLeft(2, '0')}-${expiryDate!.year}',
-              style: const TextStyle(fontWeight: FontWeight.w800),
+            const SizedBox(height: 16),
+            TextField(
+              controller: initialBalanceController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration:  InputDecoration(
+                labelText: L10n.current.originalBalance,
+                prefixText: '€ ',
+                border: OutlineInputBorder(),
+              ),
             ),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () async {
-              final now = DateTime.now();
-              final picked = await showDatePicker(
-                context: context,
-                initialDate: expiryDate ?? now.add(const Duration(days: 365)),
-                firstDate: DateTime(2000),
-                lastDate: DateTime(now.year + 20),
-              );
-              if (picked != null && mounted) setState(() => expiryDate = picked);
-            },
-          ),
-          if (expiryDate != null)
-            SwitchListTile.adaptive(
+            const SizedBox(height: 16),
+            TextField(
+              controller: currentBalanceController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration:  InputDecoration(
+                labelText: L10n.current.currentBalance,
+                prefixText: '€ ',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: noteController,
+              maxLines: 3,
+              decoration:  InputDecoration(
+                labelText: L10n.current.note,
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 20),
+            ListTile(
               contentPadding: EdgeInsets.zero,
-              value: expiryNotificationsEnabled,
-              title:  Text(L10n.current.expiryDateReminders),
-              subtitle:  Text(L10n.current.text30Days7DaysAndOnThe374),
-              onChanged: (value) => setState(() => expiryNotificationsEnabled = value),
+              leading: const Icon(Icons.event_rounded, color: Color(0xFFD51B46)),
+              title: Text(
+                expiryDate == null
+                    ? L10n.current.addExpiryDate
+                    : '${expiryDate!.day.toString().padLeft(2, '0')}-${expiryDate!.month.toString().padLeft(2, '0')}-${expiryDate!.year}',
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () async {
+                final now = DateTime.now();
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: expiryDate ?? now.add(const Duration(days: 365)),
+                  firstDate: DateTime(2000),
+                  lastDate: DateTime(now.year + 20),
+                );
+                if (picked != null && mounted) setState(() => expiryDate = picked);
+              },
             ),
-          const SizedBox(height: 28),
-          FilledButton.icon(
-            onPressed: save,
-            icon: const Icon(Icons.save),
-            label:  Text(L10n.current.save),
-          ),
-        ],
+            if (expiryDate != null)
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                value: expiryNotificationsEnabled,
+                title:  Text(L10n.current.expiryDateReminders),
+                subtitle:  Text(L10n.current.text30Days7DaysAndOnThe374),
+                onChanged: (value) => setState(() => expiryNotificationsEnabled = value),
+              ),
+            const SizedBox(height: 28),
+            FilledButton.icon(
+              onPressed: save,
+              icon: const Icon(Icons.save),
+              label:  Text(L10n.current.save),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -218,121 +218,124 @@ class _EditCardScreenState extends State<EditCardScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
-        children: [
-          _LiveCardPreview(
-            name: name,
-            code: codeController.text.trim(),
-            formattedCode: formattedCode,
-            barcode: barcodeType,
-            cardColor: cardColor,
-            logoAsset: logoAsset,
-            customImage: customImage,
-          ),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
+          children: [
+            _LiveCardPreview(
+              name: name,
+              code: codeController.text.trim(),
+              formattedCode: formattedCode,
+              barcode: barcodeType,
+              cardColor: cardColor,
+              logoAsset: logoAsset,
+              customImage: customImage,
+            ),
 
-          const SizedBox(height: 20),
+            const SizedBox(height: 20),
 
-          _SectionCard(
-            title: L10n.current.cardDetails318,
-            children: [
-              _InputField(
-                controller: nameController,
-                label: L10n.current.name,
-                icon: Icons.badge_outlined,
-                textInputAction: TextInputAction.next,
-              ),
-              const SizedBox(height: 14),
-              _InputField(
-                controller: codeController,
-                label: L10n.current.barcode,
-                icon: Icons.qr_code_scanner_rounded,
-                keyboardType: TextInputType.number,
-                suffix: IconButton(
-                  onPressed: scanCode,
-                  icon: const Icon(
-                    Icons.qr_code_scanner_rounded,
-                    color: Color(0xFFD51B46),
-                  ),
+            _SectionCard(
+              title: L10n.current.cardDetails318,
+              children: [
+                _InputField(
+                  controller: nameController,
+                  label: L10n.current.name,
+                  icon: Icons.badge_outlined,
+                  textInputAction: TextInputAction.next,
                 ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: OutlinedButton.icon(
-                  onPressed: scanCode,
-                  icon: const Icon(Icons.qr_code_scanner_rounded),
-                  label:  Text(L10n.current.scanBarcodeAgain),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFFD51B46),
-                    side: const BorderSide(
+                const SizedBox(height: 14),
+                _InputField(
+                  controller: codeController,
+                  label: L10n.current.barcode,
+                  icon: Icons.qr_code_scanner_rounded,
+                  keyboardType: TextInputType.number,
+                  suffix: IconButton(
+                    onPressed: scanCode,
+                    icon: const Icon(
+                      Icons.qr_code_scanner_rounded,
                       color: Color(0xFFD51B46),
-                      width: 1.2,
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    textStyle: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 14),
-
-          _SectionCard(
-            title: L10n.current.logo,
-            children: [
-              _LogoEditor(
-                logoAsset: logoAsset,
-                customImage: customImage,
-                backgroundColor: cardColor,
-                onPickImage: pickImage,
-                onRemoveImage: removeLogo,
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 14),
-
-          _SectionCard(
-            title: L10n.current.note,
-            children: [
-              _InputField(
-                controller: noteController,
-                label: L10n.current.addNote,
-                icon: Icons.notes_rounded,
-                maxLines: 4,
-                keyboardType: TextInputType.multiline,
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 22),
-
-          SizedBox(
-            width: double.infinity,
-            height: 58,
-            child: FilledButton.icon(
-              onPressed: save,
-              icon: const Icon(Icons.save_rounded),
-              label:  Text(L10n.current.saveChanges),
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFD51B46),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: OutlinedButton.icon(
+                    onPressed: scanCode,
+                    icon: const Icon(Icons.qr_code_scanner_rounded),
+                    label:  Text(L10n.current.scanBarcodeAgain),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFD51B46),
+                      side: const BorderSide(
+                        color: Color(0xFFD51B46),
+                        width: 1.2,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      textStyle: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
                 ),
-                textStyle: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w900,
+              ],
+            ),
+
+            const SizedBox(height: 14),
+
+            _SectionCard(
+              title: L10n.current.logo,
+              children: [
+                _LogoEditor(
+                  logoAsset: logoAsset,
+                  customImage: customImage,
+                  backgroundColor: cardColor,
+                  onPickImage: pickImage,
+                  onRemoveImage: removeLogo,
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 14),
+
+            _SectionCard(
+              title: L10n.current.note,
+              children: [
+                _InputField(
+                  controller: noteController,
+                  label: L10n.current.addNote,
+                  icon: Icons.notes_rounded,
+                  maxLines: 4,
+                  keyboardType: TextInputType.multiline,
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 22),
+
+            SizedBox(
+              width: double.infinity,
+              height: 58,
+              child: FilledButton.icon(
+                onPressed: save,
+                icon: const Icon(Icons.save_rounded),
+                label:  Text(L10n.current.saveChanges),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFD51B46),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

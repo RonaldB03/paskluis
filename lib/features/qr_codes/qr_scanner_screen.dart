@@ -276,7 +276,7 @@ class _QrScannerScreenState extends State<QrScannerScreen>
           Positioned(
             left: 24,
             right: 24,
-            bottom: 42,
+            bottom: MediaQuery.paddingOf(context).bottom + 42,
             child: Column(
               children: [
                  Text(

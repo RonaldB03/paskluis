@@ -29,6 +29,29 @@ import CoreLocation
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let importChannel = FlutterMethodChannel(
+      name: "nl.paskluis.app/shared-import",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    importChannel.setMethodCallHandler { call, result in
+      do {
+        switch call.method {
+        case "pending":
+          result(try SharedImportInbox.pending())
+        case "remove":
+          guard let id = call.arguments as? String else {
+            result(FlutterError(code: "inbox", message: "Invalid import.", details: nil))
+            return
+          }
+          try SharedImportInbox.remove(id)
+          result(nil)
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      } catch {
+        result(FlutterError(code: "inbox", message: "The shared inbox is unavailable.", details: nil))
+      }
+    }
     let regionChannel = FlutterMethodChannel(
       name: "nl.paskluis.app/device-region",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()

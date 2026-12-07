@@ -62,6 +62,9 @@ android {
 }
 
 dependencies {
+    // Same bundled recognition models as mobile_scanner and text_recognition.
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
     implementation("com.garmin.connectiq:ciq-companion-app-sdk:2.4.0@aar")
     implementation("com.google.android.gms:play-services-location:21.3.0")

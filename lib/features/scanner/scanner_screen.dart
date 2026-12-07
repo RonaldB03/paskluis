@@ -408,7 +408,7 @@ class _ScannerScreenState extends State<ScannerScreen>
           Positioned(
             left: 24,
             right: 24,
-            bottom: 42,
+            bottom: MediaQuery.paddingOf(context).bottom + 42,
             child: Column(
               children: [
                  Text(

@@ -184,129 +184,132 @@ class _AddCardScreenState extends State<AddCardScreen> {
         foregroundColor: const Color(0xFF3A3A3C),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          if (isBrandMode) ...[
-            Container(
-              height: 120,
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: brandColor,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: BrandLogo(
-                      source: widget.initialLogoAsset!,
-                      scale: double.tryParse(
-                            widget.initialLogoLayout['logoPickerScale'] ?? '',
-                          ) ??
-                          1,
-                      offsetX: double.tryParse(
-                            widget.initialLogoLayout['logoPickerX'] ?? '',
-                          ) ??
-                          0,
-                      offsetY: double.tryParse(
-                            widget.initialLogoLayout['logoPickerY'] ?? '',
-                          ) ??
-                          0,
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            if (isBrandMode) ...[
+              Container(
+                height: 120,
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: brandColor,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: BrandLogo(
+                        source: widget.initialLogoAsset!,
+                        scale: double.tryParse(
+                              widget.initialLogoLayout['logoPickerScale'] ?? '',
+                            ) ??
+                            1,
+                        offsetX: double.tryParse(
+                              widget.initialLogoLayout['logoPickerX'] ?? '',
+                            ) ??
+                            0,
+                        offsetY: double.tryParse(
+                              widget.initialLogoLayout['logoPickerY'] ?? '',
+                            ) ??
+                            0,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    nameController.text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
+                    const SizedBox(height: 6),
+                    Text(
+                      nameController.text,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ] else ...[
-            TextField(
-              controller: nameController,
+            ] else ...[
+              TextField(
+                controller: nameController,
+                decoration:  InputDecoration(
+                  labelText: L10n.current.name,
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              InkWell(
+                onTap: pickImage,
+                borderRadius: BorderRadius.circular(18),
+                child: Container(
+                  height: 110,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: customImage != null
+                      ? SecureCardImage(
+                          customImage!,
+                          fit: BoxFit.contain,
+                          width: double.infinity,
+                        )
+                      :  Center(
+                          child: Text(
+                            L10n.current.addLogoOptional,
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 24),
+            DropdownButtonFormField<ScannerMode>(
+              value: selectedCodeMode,
               decoration:  InputDecoration(
-                labelText: L10n.current.name,
+                labelText: L10n.current.codeType,
                 border: OutlineInputBorder(),
+              ),
+              items:  [
+                DropdownMenuItem(value: ScannerMode.auto, child: Text(L10n.current.detectAutomatically)),
+                DropdownMenuItem(value: ScannerMode.barcode, child: Text(L10n.current.barcode)),
+                DropdownMenuItem(value: ScannerMode.qr, child: Text(L10n.current.qrCode)),
+              ],
+              onChanged: (value) {
+                if (value != null) setState(() => selectedCodeMode = value);
+              },
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: codeController,
+              decoration: InputDecoration(
+                labelText: L10n.current.code,
+                hintText: L10n.current.scanOrEnterManually,
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.qr_code_scanner),
+                  onPressed: scanCode,
+                ),
               ),
             ),
             const SizedBox(height: 16),
-            InkWell(
-              onTap: pickImage,
-              borderRadius: BorderRadius.circular(18),
-              child: Container(
-                height: 110,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: Colors.grey.shade300),
-                ),
-                child: customImage != null
-                    ? SecureCardImage(
-                        customImage!,
-                        fit: BoxFit.contain,
-                        width: double.infinity,
-                      )
-                    :  Center(
-                        child: Text(
-                          L10n.current.addLogoOptional,
-                          style: TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
+            OutlinedButton.icon(
+              onPressed: scanCode,
+              icon: const Icon(Icons.qr_code_scanner),
+              label: Text(
+                L10n.current.scanCode,
               ),
+            ),
+            const SizedBox(height: 28),
+            FilledButton.icon(
+              onPressed: saveCard,
+              icon: const Icon(Icons.save),
+              label:  Text(L10n.current.save),
             ),
           ],
-          const SizedBox(height: 24),
-          DropdownButtonFormField<ScannerMode>(
-            value: selectedCodeMode,
-            decoration:  InputDecoration(
-              labelText: L10n.current.codeType,
-              border: OutlineInputBorder(),
-            ),
-            items:  [
-              DropdownMenuItem(value: ScannerMode.auto, child: Text(L10n.current.detectAutomatically)),
-              DropdownMenuItem(value: ScannerMode.barcode, child: Text(L10n.current.barcode)),
-              DropdownMenuItem(value: ScannerMode.qr, child: Text(L10n.current.qrCode)),
-            ],
-            onChanged: (value) {
-              if (value != null) setState(() => selectedCodeMode = value);
-            },
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: codeController,
-            decoration: InputDecoration(
-              labelText: L10n.current.code,
-              hintText: L10n.current.scanOrEnterManually,
-              border: const OutlineInputBorder(),
-              suffixIcon: IconButton(
-                icon: const Icon(Icons.qr_code_scanner),
-                onPressed: scanCode,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: scanCode,
-            icon: const Icon(Icons.qr_code_scanner),
-            label: Text(
-              L10n.current.scanCode,
-            ),
-          ),
-          const SizedBox(height: 28),
-          FilledButton.icon(
-            onPressed: saveCard,
-            icon: const Icon(Icons.save),
-            label:  Text(L10n.current.save),
-          ),
-        ],
+        ),
       ),
     );
   }
