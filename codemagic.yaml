@@ -219,8 +219,11 @@ workflows:
       flutter: 3.47.6
       xcode: latest
       ios_signing:
-        distribution_type: app_store
-        bundle_identifier: nl.paskluis.app
+        provisioning_profiles:
+          - paskluis_app_store_shared_import_2026
+          - paskluis_share_extension_app_store_2026
+        certificates:
+          - paskluis_distribution
 
     scripts:
       - name: Dependencies installeren
