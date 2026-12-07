@@ -2,7 +2,10 @@ import 'package:barcode_widget/barcode_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:paskluis_v1/l10n/l10n.dart';
 
+import '../../data/services/brand_catalog_service.dart';
 import '../../data/services/brand_picker_catalog.dart';
+import '../../data/templates/card_templates.dart';
+import '../../shared/widgets/brand_picker_logo.dart';
 
 const _red = Color(0xFFD51B46);
 const _pink = Color(0xFFF9E5EB);
@@ -10,9 +13,14 @@ const _ink = Color(0xFF211D27);
 const _logo = 'assets/tutorial/paskluis.png';
 
 class TutorialScreen extends StatefulWidget {
-  const TutorialScreen({super.key, required this.onExit});
+  const TutorialScreen({
+    super.key,
+    required this.onExit,
+    this.loadBrands = BrandCatalogService.load,
+  });
 
   final ValueChanged<bool> onExit;
+  final Future<List<CardBrandTemplate>> Function() loadBrands;
 
   @override
   State<TutorialScreen> createState() => _TutorialScreenState();
@@ -20,7 +28,30 @@ class TutorialScreen extends StatefulWidget {
 
 class _TutorialScreenState extends State<TutorialScreen> {
   late final _country = loadBrandPickerCountry();
+  List<CardBrandTemplate> _brands = const [];
   int _step = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.loadBrands().then((brands) {
+      if (mounted) setState(() => _brands = brands);
+    });
+  }
+
+  CardBrandTemplate _catalogBrand(CardBrandTemplate fallback) {
+    final id = fallback.id.replaceAll('_', '-');
+    final name = fallback.name.toLowerCase();
+    for (final brand in _brands) {
+      if (brand.countryCode.toUpperCase() == fallback.countryCode &&
+          brand.logoAsset.isNotEmpty &&
+          (brand.id.replaceAll('_', '-') == id ||
+              brand.name.toLowerCase() == name)) {
+        return brand;
+      }
+    }
+    return fallback;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,11 +60,22 @@ class _TutorialScreenState extends State<TutorialScreen> {
     return FutureBuilder<String?>(
       future: _country,
       builder: (context, snapshot) {
-        final cards = switch (snapshot.data?.toUpperCase()) {
+        final examples = switch (snapshot.data?.toUpperCase()) {
           'NL' => _dutchCards,
           'BE' => _belgianCards,
-          _ => [_ExampleCard(strings.tutorialExampleCard, _pink)],
+          _ => [
+            CardBrandTemplate(
+              id: '',
+              name: strings.tutorialExampleCard,
+              logoAsset: '',
+              color: _pink,
+            ),
+          ],
         };
+        final cards = [
+          for (final example in examples)
+            if (example.id.isEmpty) example else _catalogBrand(example),
+        ];
         final card = cards.first;
         final (title, body, preview, action) = switch (_step) {
           0 => (
@@ -44,7 +86,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
           ),
           1 => (
             strings.tutorialAddTitle,
-            card.logo == null
+            card.logoAsset.isEmpty
                 ? strings.tutorialAddGenericBody
                 : strings.tutorialAddBody(card.name),
             const _AddPreview(),
@@ -318,7 +360,7 @@ class _AddPreview extends StatelessWidget {
 class _CheckoutPreview extends StatelessWidget {
   const _CheckoutPreview({required this.card});
 
-  final _ExampleCard card;
+  final CardBrandTemplate card;
 
   @override
   Widget build(BuildContext context) => _PreviewPanel(
@@ -363,7 +405,7 @@ class _CheckoutPreview extends StatelessWidget {
 class _HomePreview extends StatelessWidget {
   const _HomePreview({required this.cards});
 
-  final List<_ExampleCard> cards;
+  final List<CardBrandTemplate> cards;
 
   @override
   Widget build(BuildContext context) => _PreviewPanel(
@@ -477,56 +519,41 @@ class _PreviewPanel extends StatelessWidget {
 class _CardLogo extends StatelessWidget {
   const _CardLogo({required this.card, required this.height});
 
-  final _ExampleCard card;
+  final CardBrandTemplate card;
   final double height;
 
   @override
-  Widget build(BuildContext context) {
-    final logo = card.logo;
-    const placeholder = Icon(Icons.credit_card_rounded, color: _red);
-    return Container(
-      width: double.infinity,
-      height: height,
-      padding: const EdgeInsets.all(7),
-      decoration: BoxDecoration(
-        color: card.color,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: logo == null
-          ? placeholder
-          : Image.asset(logo, errorBuilder: (_, _, _) => placeholder),
-    );
-  }
+  Widget build(BuildContext context) => IconTheme.merge(
+    data: const IconThemeData(color: _red),
+    child: BrandPickerLogo(brand: card, width: double.infinity, height: height),
+  );
 }
 
-class _ExampleCard {
-  const _ExampleCard(this.name, this.color, [this.logo]);
-
-  final String name;
-  final Color color;
-  final String? logo;
-}
-
-const _dutchCards = [
-  _ExampleCard(
-    'Gall & Gall',
-    Color(0xFF141414),
-    'assets/tutorial/gall-gall.png',
-  ),
-  _ExampleCard(
-    'Albert Heijn',
-    Color(0xFFE7F6FD),
-    'assets/logos/albert_heijn.png',
-  ),
-  _ExampleCard('HEMA', Color(0xFFFCEBED), 'assets/logos/hema.png'),
+final _dutchCards = [
+  for (final id in const ['gall-gall', 'albert_heijn', 'hema'])
+    cardBrandTemplates.firstWhere((brand) => brand.id == id),
 ];
 
 const _belgianCards = [
-  _ExampleCard(
-    'Colruyt Xtra',
-    Color(0xFFE8F4EB),
-    'assets/tutorial/colruyt.png',
+  CardBrandTemplate(
+    id: 'colruyt-be',
+    name: 'Colruyt Xtra',
+    countryCode: 'BE',
+    logoAsset: 'assets/tutorial/colruyt.png',
+    color: Color(0xFFE8F4EB),
   ),
-  _ExampleCard('Delhaize', Color(0xFFFCEBED), 'assets/tutorial/delhaize.png'),
-  _ExampleCard('Brico', Color(0xFF252329), 'assets/tutorial/brico.png'),
+  CardBrandTemplate(
+    id: 'delhaize-be',
+    name: 'Delhaize',
+    countryCode: 'BE',
+    logoAsset: 'assets/tutorial/delhaize.png',
+    color: Color(0xFFFCEBED),
+  ),
+  CardBrandTemplate(
+    id: 'brico-be',
+    name: 'Brico',
+    countryCode: 'BE',
+    logoAsset: 'assets/tutorial/brico.png',
+    color: Color(0xFF252329),
+  ),
 ];

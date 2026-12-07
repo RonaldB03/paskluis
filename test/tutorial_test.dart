@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paskluis_v1/data/services/locale_service.dart';
 import 'package:paskluis_v1/data/services/tutorial_preferences.dart';
+import 'package:paskluis_v1/data/templates/card_templates.dart';
 import 'package:paskluis_v1/features/cards/choose_card_template_screen.dart';
 import 'package:paskluis_v1/features/settings/help_center_screen.dart';
 import 'package:paskluis_v1/features/tutorial/tutorial_screen.dart';
 import 'package:paskluis_v1/l10n/generated/app_localizations.dart';
+import 'package:paskluis_v1/shared/widgets/brand_logo.dart';
+import 'package:paskluis_v1/shared/widgets/brand_picker_logo.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _open(WidgetTester tester, Widget screen, String country) async {
@@ -84,6 +87,18 @@ void main() {
       for (final name in entry.value) {
         expect(find.text(name), findsOneWidget);
       }
+      if (entry.key == 'NL') {
+        expect(
+          tester
+              .widgetList<BrandPickerLogo>(find.byType(BrandPickerLogo))
+              .map((logo) => (logo.brand.logoAsset, logo.brand.color)),
+          [
+            ('assets/logos/managed/gall-gall.png', Colors.white),
+            ('assets/logos/managed/albert-heijn.png', const Color(0xFF00A0E2)),
+            ('assets/logos/managed/hema.png', const Color(0xFFE81212)),
+          ],
+        );
+      }
       for (final other in examples.entries.where(
         (other) => other.key != entry.key,
       )) {
@@ -104,6 +119,49 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('tour uses the current catalogue artwork and picker layout', (
+    tester,
+  ) async {
+    const managedGall = CardBrandTemplate(
+      id: 'gall-gall',
+      name: 'Gall & Gall',
+      logoAsset: 'assets/logos/managed/gall-gall.png',
+      color: Color(0xFFEEEEEE),
+      logoLayout: {'pickerScale': 0.8, 'pickerX': 5, 'pickerY': -3},
+    );
+    const managedAlbertHeijn = CardBrandTemplate(
+      id: 'albert-heijn',
+      name: 'Albert Heijn',
+      logoAsset: 'assets/logos/managed/albert-heijn.png',
+      color: Color(0xFF009DDA),
+    );
+    await _open(
+      tester,
+      TutorialScreen(
+        onExit: (_) {},
+        loadBrands: () async => [managedGall, managedAlbertHeijn],
+      ),
+      'NL',
+    );
+    await _tap(tester, 'Bekijk rondleiding');
+    await _tap(tester, 'Volgende');
+
+    final gallery = find.byType(BrandPickerLogo);
+    expect(tester.widget<BrandPickerLogo>(gallery).brand, same(managedGall));
+    final renderedLogo = tester.widget<BrandLogo>(find.byType(BrandLogo));
+    expect(renderedLogo.source, managedGall.logoAsset);
+    expect(renderedLogo.scale, 0.8);
+    expect(renderedLogo.offsetX, 5);
+    expect(renderedLogo.offsetY, -3);
+
+    await _tap(tester, 'Volgende');
+    final cards = tester.widgetList<BrandPickerLogo>(gallery);
+    expect(cards.map((card) => card.brand).take(2), [
+      managedGall,
+      managedAlbertHeijn,
+    ]);
+  });
 
   testWidgets('Help can replay and close the tour or open the card picker', (
     tester,

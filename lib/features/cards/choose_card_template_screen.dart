@@ -7,6 +7,7 @@ import '../../data/services/brand_catalog_service.dart';
 import '../../data/services/brand_picker_catalog.dart';
 import '../../data/services/smart_card_import_service.dart';
 import '../../shared/widgets/brand_logo.dart';
+import '../../shared/widgets/brand_picker_logo.dart';
 import '../scanner/scanner_screen.dart';
 import 'add_card_screen.dart';
 
@@ -548,20 +549,10 @@ class BrandListTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Row(
             children: [
-              Container(
+              BrandPickerLogo(
+                brand: brand,
                 width: 82,
                 height: 44,
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: brand.color,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: BrandLogo(
-                  source: brand.logoAsset,
-                  scale: brand.logoLayout['pickerScale'] ?? 1,
-                  offsetX: brand.logoLayout['pickerX'] ?? 0,
-                  offsetY: brand.logoLayout['pickerY'] ?? 0,
-                ),
               ),
               const SizedBox(width: 14),
               Expanded(

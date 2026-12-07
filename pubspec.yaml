@@ -65,5 +65,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/logos/
+    - assets/logos/managed/albert-heijn.png
+    - assets/logos/managed/gall-gall.png
+    - assets/logos/managed/hema.png
     - assets/config/
     - assets/tutorial/

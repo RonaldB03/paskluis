@@ -77,8 +77,8 @@ const List<CardBrandTemplate> cardBrandTemplates = [
   CardBrandTemplate(
     id: 'albert_heijn',
     name: 'Albert Heijn',
-    logoAsset: 'assets/logos/albert_heijn.png',
-    color: Color(0xFF00A6D6),
+    logoAsset: 'assets/logos/managed/albert-heijn.png',
+    color: Color(0xFF00A0E2),
     isFeatured: true,
     supportedTypes: ['Pasje', 'Cadeaukaart'],
   ),
@@ -101,8 +101,16 @@ const List<CardBrandTemplate> cardBrandTemplates = [
   CardBrandTemplate(
     id: 'hema',
     name: 'HEMA',
-    logoAsset: 'assets/logos/hema.png',
-    color: Color(0xFFE30613),
+    logoAsset: 'assets/logos/managed/hema.png',
+    color: Color(0xFFE81212),
+    supportedTypes: ['Pasje', 'Cadeaukaart'],
+  ),
+  CardBrandTemplate(
+    id: 'gall-gall',
+    name: 'Gall & Gall',
+    logoAsset: 'assets/logos/managed/gall-gall.png',
+    color: Colors.white,
+    isFeatured: true,
     supportedTypes: ['Pasje', 'Cadeaukaart'],
   ),
 ];
