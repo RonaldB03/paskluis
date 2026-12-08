@@ -307,6 +307,15 @@ workflows:
             exit 1
           fi
           NEXT_BUILD_NUMBER=$((LATEST_BUILD_NUMBER + 1))
+          MINIMUM_BUILD_NUMBER=${ANDROID_MIN_BUILD_NUMBER:-0}
+          # A bundle already uploaded to the library may not belong to a track.
+          if ! [[ "$MINIMUM_BUILD_NUMBER" =~ ^(0|[1-9][0-9]*)$ ]]; then
+            echo "Ongeldige ondergrens voor het Android-buildnummer."
+            exit 1
+          fi
+          if (( NEXT_BUILD_NUMBER < MINIMUM_BUILD_NUMBER )); then
+            NEXT_BUILD_NUMBER=$MINIMUM_BUILD_NUMBER
+          fi
           echo "Laatste Google Play-buildnummer: $LATEST_BUILD_NUMBER"
           echo "Nieuw buildnummer: $NEXT_BUILD_NUMBER"
           echo "$NEXT_BUILD_NUMBER" > "$CM_BUILD_DIR/android_build_number.txt"

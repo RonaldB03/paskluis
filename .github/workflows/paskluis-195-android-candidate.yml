@@ -1,0 +1,30 @@
+name: Prepare the corrected PasKluis Android bundle
+
+on:
+  push:
+    branches: [codex/paskluis-ios-156-fix]
+    paths: [.github/workflows/paskluis-195-android-candidate.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    if: github.ref_name == 'codex/paskluis-ios-156-fix'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start the signed Android candidate
+        env:
+          CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+          BUILD_BRANCH: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          app_id=69f36f732d8b59f24897933a
+          payload=$(jq -n --arg app "$app_id" --arg branch "$BUILD_BRANCH" \
+            '{appId:$app,branch:$branch,workflowId:"android-candidate",environment:{variables:{ANDROID_MIN_BUILD_NUMBER:"122"}}}')
+          response=$(curl --fail-with-body --silent --show-error --max-time 45 \
+            -H 'Content-Type: application/json' -H "x-auth-token: $CODEMAGIC_API_TOKEN" \
+            --data "$payload" https://api.codemagic.io/builds)
+          build_id=$(jq -er .buildId <<< "$response")
+          echo "https://codemagic.io/app/$app_id/build/$build_id" | tee -a "$GITHUB_STEP_SUMMARY"
